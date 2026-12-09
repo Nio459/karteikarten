@@ -580,16 +580,27 @@ V.einstellungen = () => {
 };
 
 /* ============ Lernen ============ */
+// Falsche Karten nicht am Stück, sondern verstreut: jede 3. bis 6. Karte ist eine falsche
+const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function verteileFalsche(ids) {
+  const falsch = ids.filter(id => karte(id).wrong);
+  if (!falsch.length) return ids;
+  const rest = ids.filter(id => !karte(id).wrong);
+  const out = [];
+  while (falsch.length) {
+    for (let n = zufall(2, 5); n > 0 && rest.length; n--) out.push(rest.shift());
+    out.push(falsch.shift());
+  }
+  return out.concat(rest);
+}
+
 function lernen(mode, fach, kap) {
   let cs = db.cards.filter(c => (!fach || c.fach === fach) && (kap === undefined || (c.kapitel || '') === kap));
   if (mode === 'faellig') cs = cs.filter(istFaellig);
   else if (mode === 'falsch') cs = cs.filter(c => c.wrong);
   if (!cs.length) { toast('Keine Karten in dieser Auswahl'); return; }
   let ids = mischen(cs.map(c => c.id));
-  if (mode === 'faellig') {           // erst Wiederholungen, dann neue Karten
-    const neu = ids.filter(id => !karte(id).seen);
-    ids = ids.filter(id => karte(id).seen).concat(neu);
-  }
+  if (mode !== 'falsch') ids = verteileFalsche(ids);
   S = { mode, fach, kap, queue: ids, pos: 0, offen: false, failed: new Set(), stats: { richtig: 0, leicht: 0, falsch: 0 }, hist: [], start: ids.length };
   if (view.name === 'lernen') { render(); window.scrollTo(0, 0); } else go('lernen');
 }
@@ -670,7 +681,7 @@ function bewerten(g) {
     S.stats.falsch++;
     c.box = 0; c.due = now; c.wrong = true; c.wrongCount = (c.wrongCount || 0) + 1;
     S.failed.add(c.id);
-    S.queue.splice(Math.min(S.queue.length, S.pos + 4), 0, c.id);   // kommt nach 3 Karten wieder
+    S.queue.splice(Math.min(S.queue.length, S.pos + 1 + zufall(2, 5)), 0, c.id);   // kommt nach 2–5 anderen Karten wieder
   } else {
     S.stats[g === 2 ? 'leicht' : 'richtig']++;
     if (ersterVersuch) {
