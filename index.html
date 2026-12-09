@@ -151,6 +151,33 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--f
 .chip{border:0;background:var(--fill);color:var(--accent);border-radius:16px;padding:7px 13px;font-size:15px;cursor:pointer}
 .hilfe{font-size:15px;line-height:1.45;padding:12px 16px}
 .hilfe p{margin:0 0 10px}.hilfe p:last-child{margin:0}
+/* Kapitel-Ordner */
+[hidden]{display:none!important}
+.ordner{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin:0 0 10px;overflow:hidden}
+.ordner-kopf{display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;text-align:left;padding:13px 16px;cursor:pointer}
+.ordner-kopf:active{background:var(--fill)}
+.osym{width:36px;height:36px;border-radius:10px;background:var(--c2);color:var(--c);display:grid;place-items:center;flex:none}
+.osym svg{width:20px;height:20px}
+.ordner .name{font-weight:600}
+.treff{color:var(--c);font-weight:600}
+.ordner.such .normal{display:none}
+.pfeil{width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.5;margin-right:4px;flex:none;transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+.ordner.auf .pfeil,.ordner.such .pfeil{transform:rotate(135deg)}
+.ordner-inhalt{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.3,1)}
+.ordner-inhalt>div{min-height:0;overflow:hidden}
+.ordner.auf .ordner-inhalt,.ordner.such .ordner-inhalt{grid-template-rows:1fr}
+.ordner.such .knoepfe{display:none}
+.ordner .knoepfe{padding:2px 16px 12px}
+.ordner .row{padding-left:65px}
+.ordner .row::before,.ordner .knoepfe+.row::before{content:"";position:absolute;top:0;left:65px;right:0;height:1px;transform:scaleY(.5);background:var(--sep)}
+.ordner .row .punkt{position:absolute;left:44px}
+.chip.voll{background:var(--c);color:#fff;font-weight:600}
+.chip.rot{color:var(--red)}
+.chip{color:var(--c,var(--accent))}
+mark{background:rgba(255,204,0,.45);color:inherit;border-radius:3px;padding:0 1px}
+@media (prefers-color-scheme:dark){mark{background:rgba(255,214,10,.4)}}
+.keine{text-align:center;color:var(--sub);font-size:15px;padding:20px 0}
+.zf{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (hover:hover){.row:hover:not(:disabled){background:var(--fill)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -215,8 +242,8 @@ async function kopieren(t) {
 function faecher() {
   const m = new Map();
   for (const c of db.cards) {
-    if (!m.has(c.fach)) m.set(c.fach, { name: c.fach, total: 0, due: 0, wrong: 0, neu: 0 });
-    const f = m.get(c.fach); f.total++;
+    if (!m.has(c.fach)) m.set(c.fach, { name: c.fach, total: 0, due: 0, wrong: 0, neu: 0, kap: new Set() });
+    const f = m.get(c.fach); f.total++; if (c.kapitel) f.kap.add(c.kapitel);
     if (istFaellig(c)) f.due++; if (c.wrong) f.wrong++; if (!c.seen) f.neu++;
   }
   return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -229,6 +256,8 @@ function serie() {
 }
 
 const ICON = {
+  ordner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>',
+  stapelK: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="8" width="13" height="11" rx="2"/><path d="M7.5 5h11a2 2 0 0 1 2 2v9"/></svg>',
   stift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   drehen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
   zahnrad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
@@ -329,24 +358,63 @@ V.home = () => {
     <div class="kacheln">${fs.map(f => `
       <button class="kachel fk" style="${fachStil(f.name)}" data-act="go" data-v="fach" data-f="${esc(f.name)}">
         <span class="grow"><span class="name">${esc(f.name)}</span>
-          <span class="meta">${[f.due ? `<b style="color:var(--c)">${f.due} fällig</b>` : '', plural(f.total, 'Karte', 'Karten'), f.wrong ? `<span class="rot-t">${f.wrong} falsch</span>` : ''].filter(Boolean).join(' · ')}</span></span>
+          <span class="meta">${[f.due ? `<b style="color:var(--c)">${f.due} fällig</b>` : '', plural(f.total, 'Karte', 'Karten'), f.kap.size ? plural(f.kap.size, 'Kapitel', 'Kapitel') : '', f.wrong ? `<span class="rot-t">${f.wrong} falsch</span>` : ''].filter(Boolean).join(' · ')}</span></span>
         <span class="bild">${sym(fachSym(f.name))}</span>
       </button>`).join('')}
     </div>`;
 };
+
+const offeneKapitel = new Set();      // aufgeklappte Ordner, Schlüssel "Fach|Kapitel"
+
+// Kapitel eines Fachs in Reihenfolge des ersten Auftretens, "ohne Kapitel" zuletzt
+function kapitelVon(cs) {
+  const m = new Map();
+  for (const c of cs) { const k = c.kapitel || ''; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+  return [...m.entries()].sort((a, b) => (a[0] === '' ? 1 : 0) - (b[0] === '' ? 1 : 0));
+}
+const kartenZeile = c => `
+  <button class="row chev" data-act="edit" data-id="${c.id}">
+    ${c.wrong ? '<span class="punkt" style="background:var(--red);width:9px;height:9px" title="falsch beantwortet"></span>' : ''}
+    <span class="grow"><span class="zf">${esc(einzeilig(c.frage))}</span><span class="klein za">${esc(einzeilig(c.antwort))}</span></span>
+  </button>`;
+
+function ordnerHtml(fach, kap, liste) {
+  const due = liste.filter(istFaellig).length, wrong = liste.filter(c => c.wrong).length;
+  const key = fach + '|' + kap;
+  const dk = `data-f="${esc(fach)}" data-k="${esc(kap)}"`;
+  return `
+  <div class="ordner${offeneKapitel.has(key) ? ' auf' : ''}" data-key="${esc(key)}">
+    <button class="ordner-kopf" data-act="ordner">
+      <span class="osym">${kap ? ICON.ordner : ICON.stapelK}</span>
+      <span class="grow"><span class="name">${kap ? esc(kap) : 'Ohne Kapitel'}</span>
+        <span class="meta"><span class="normal">${[plural(liste.length, 'Karte', 'Karten'), due ? `<b style="color:var(--c)">${due} fällig</b>` : '', wrong ? `<span class="rot-t">${wrong} falsch</span>` : ''].filter(Boolean).join(' · ')}</span><span class="treff"></span></span></span>
+      <span class="pfeil"></span>
+    </button>
+    <div class="ordner-inhalt"><div>
+      <div class="knoepfe">
+        <button class="chip voll" data-act="lernen" data-mode="alle" ${dk}>Kapitel lernen</button>
+        ${due ? `<button class="chip" data-act="lernen" data-mode="faellig" ${dk}>${due} fällige</button>` : ''}
+        ${wrong ? `<button class="chip rot" data-act="lernen" data-mode="falsch" ${dk}>${wrong} falsche</button>` : ''}
+        ${kap ? `<button class="chip" data-act="kapUmbenennen" ${dk}>Umbenennen</button>` : ''}
+      </div>
+      ${liste.map(kartenZeile).join('')}
+    </div></div>
+  </div>`;
+}
 
 V.fach = () => {
   const name = view.f;
   const cs = db.cards.filter(c => c.fach === name);
   if (!cs.length) { setTimeout(home); return ''; }
   const due = cs.filter(istFaellig).length, wrong = cs.filter(c => c.wrong).length, neu = cs.filter(c => !c.seen).length;
-  const sortiert = cs.slice().sort((a, b) => (b.wrong - a.wrong) || ((a.created || 0) - (b.created || 0)));
+  const kaps = kapitelVon(cs);
+  const mitKapiteln = kaps.some(([k]) => k);
   const f = `data-f="${esc(name)}"`;
   return `
     <div class="nav"><button class="link" data-act="zurueck">${ICON.zurueck}Fächer</button>
       <div><button class="link rund" data-act="neu" ${f} aria-label="Karte hinzufügen">${ICON.plus}</button></div></div>
     <div class="fkopf" style="${fachStil(name)}"><span class="fsym">${sym(fachSym(name))}</span>
-      <div><h1>${esc(name)}</h1><div class="sub" style="margin:0">${plural(cs.length, 'Karte', 'Karten')}${neu ? ' · ' + neu + ' neu' : ''}</div></div></div>
+      <div><h1>${esc(name)}</h1><div class="sub" style="margin:0">${plural(cs.length, 'Karte', 'Karten')}${mitKapiteln ? ' · ' + plural(kaps.filter(([k]) => k).length, 'Kapitel', 'Kapitel') : ''}${neu ? ' · ' + neu + ' neu' : ''}</div></div></div>
     <div class="modi">
       <button class="modus" data-act="lernen" data-mode="faellig" ${f} ${due ? '' : 'disabled'}>
         <span class="ico" style="background:var(--accent)">${ICON.uhr}</span><b>${due}</b><span class="was">fällig</span></button>
@@ -355,20 +423,53 @@ V.fach = () => {
       <button class="modus" data-act="lernen" data-mode="alle" ${f}>
         <span class="ico" style="background:var(--orange)">${ICON.mischen}</span><b>${cs.length}</b><span class="was">alle mischen</span></button>
     </div>
-    <div class="caption">Karten</div>
-    <input class="suche" type="search" placeholder="Suchen" id="suche" autocomplete="off">
-    <div class="group" id="liste">${sortiert.map(c => `
-      <button class="row chev" data-act="edit" data-id="${c.id}" data-text="${esc(norm(c.frage + ' ' + c.antwort))}">
-        ${c.wrong ? '<span class="punkt" style="background:var(--red);width:9px;height:9px" title="falsch beantwortet"></span>' : ''}
-        <span class="grow"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(einzeilig(c.frage))}</span><span class="klein">${esc(einzeilig(c.antwort))}</span></span>
-      </button>`).join('')}
+    <div class="caption">${mitKapiteln ? 'Kapitel' : 'Karten'}</div>
+    <input class="suche" type="search" placeholder="Begriff suchen" id="suche" autocomplete="off" autocorrect="off">
+    <div id="liste" style="${fachStil(name)}">
+      ${mitKapiteln ? kaps.map(([k, l]) => ordnerHtml(name, k, l)).join('')
+        : `<div class="group flach">${cs.map(kartenZeile).join('')}</div>
+           <p class="fuss" style="margin-top:-16px">Tipp: Mit Kapiteln (beim Bearbeiten einer Karte oder „## Kapitel“ im Import) werden die Karten in Ordner sortiert.</p>`}
+      <p class="keine" id="keine" hidden>Keine Karte gefunden.</p>
     </div>
-    <div class="group">
+    <div class="group" style="margin-top:18px">
       <button class="row" data-act="neu" ${f}><span class="grow" style="color:var(--accent)">Karte hinzufügen</span></button>
       <button class="row" data-act="umbenennen"><span class="grow" style="color:var(--accent)">Fach umbenennen</span></button>
       <button class="row" data-act="fachLoeschen"><span class="grow rot-t">Fach löschen</span></button>
     </div>`;
 };
+
+// Suche: Treffer nach Kapitel gruppiert, Fundstelle markiert
+function markiere(t, q, ausschnitt) {
+  const lo = t.toLowerCase(); let j = lo.indexOf(q);
+  if (j < 0) return esc(t);
+  if (ausschnitt && j > 28) { t = '…' + t.slice(j - 18); return markiere(t, q, false); }
+  let out = '', i = 0;
+  while (j >= 0) { out += esc(t.slice(i, j)) + '<mark>' + esc(t.slice(j, j + q.length)) + '</mark>'; i = j + q.length; j = lo.indexOf(q, i); }
+  return out + esc(t.slice(i));
+}
+function suchen(roh) {
+  const q = roh.trim().toLowerCase().replace(/\s+/g, ' ');
+  const liste = $('#liste'); if (!liste) return;
+  let gesamt = 0;
+  liste.querySelectorAll('.ordner, .flach').forEach(o => {
+    const kapTreffer = q && o.classList.contains('ordner') && o.querySelector('.ordner-kopf .name').textContent.toLowerCase().includes(q);
+    let n = 0;
+    o.querySelectorAll('.row[data-id]').forEach(r => {
+      const c = karte(r.dataset.id); if (!c) return;
+      const fr = einzeilig(c.frage), an = einzeilig(c.antwort);
+      const treffer = !q || kapTreffer || (fr + ' ' + an).toLowerCase().replace(/\s+/g, ' ').includes(q);
+      r.hidden = !treffer;
+      r.querySelector('.zf').innerHTML = q ? markiere(fr, q, true) : esc(fr);
+      r.querySelector('.za').innerHTML = q ? markiere(an, q, true) : esc(an);
+      if (treffer) n++;
+    });
+    gesamt += n;
+    o.hidden = !!q && n === 0;
+    o.classList.toggle('such', !!q);
+    const t = o.querySelector('.treff'); if (t) t.textContent = q ? plural(n, 'Treffer', 'Treffer') : '';
+  });
+  const k = $('#keine'); if (k) k.hidden = !q || gesamt > 0;
+}
 
 V.lernen = () => {
   if (!S) { setTimeout(home); return ''; }
@@ -390,7 +491,7 @@ V.lernen = () => {
 function kartenInhalt(c) {
   const status = S.failed.has(c.id) ? '<span class="pill rot">nochmal</span>'
     : c.wrong ? '<span class="pill rot">zuletzt falsch</span>' : !c.seen ? '<span class="pill">neu</span>' : '';
-  const kopf = `<div class="kopf"><span class="fname"><i></i>${esc(c.fach)}</span>
+  const kopf = `<div class="kopf"><span class="fname"><i></i>${esc(c.fach)}${c.kapitel ? ' › ' + esc(c.kapitel) : ''}</span>
     <span class="rechts">${status}<button class="stift" data-act="edit" data-id="${c.id}" aria-label="Karte bearbeiten">${ICON.stift}</button></span></div>`;
   if (!S.offen) return kopf + `<div class="inhalt"><div class="mitte frage">${fmt(c.frage)}</div></div>
     <div class="fuss-k">${ICON.drehen}Tippen zum Umdrehen</div>`;
@@ -406,7 +507,7 @@ function leisteInhalt(c) {
 
 V.ende = () => {
   const st = S.stats, n = st.richtig + st.leicht + st.falsch;
-  const scope = db.cards.filter(c => !S.fach || c.fach === S.fach);
+  const scope = db.cards.filter(c => (!S.fach || c.fach === S.fach) && (S.kap === undefined || (c.kapitel || '') === S.kap));
   const wrong = scope.filter(c => c.wrong).length;
   const quote = n ? Math.round((S.start - S.failed.size) / S.start * 100) : 0;
   return `
@@ -420,7 +521,7 @@ V.ende = () => {
       <div><b style="color:var(--accent)">${st.leicht}</b><span>leicht</span></div>
       <div><b style="color:var(--red)">${st.falsch}</b><span>falsch</span></div>
     </div>
-    ${wrong ? `<button class="btn" data-act="lernen" data-mode="falsch" ${S.fach ? `data-f="${esc(S.fach)}"` : ''}>${plural(wrong, 'falsche Karte', 'falsche Karten')} nachholen</button>` : ''}
+    ${wrong ? `<button class="btn" data-act="lernen" data-mode="falsch" ${S.fach ? `data-f="${esc(S.fach)}"` : ''} ${S.kap !== undefined ? `data-k="${esc(S.kap)}"` : ''}>${plural(wrong, 'falsche Karte', 'falsche Karten')} nachholen</button>` : ''}
     <button class="btn ${wrong ? 'zweit' : ''}" data-act="fertig">Fertig</button>`;
 };
 
@@ -479,8 +580,8 @@ V.einstellungen = () => {
 };
 
 /* ============ Lernen ============ */
-function lernen(mode, fach) {
-  let cs = db.cards.filter(c => !fach || c.fach === fach);
+function lernen(mode, fach, kap) {
+  let cs = db.cards.filter(c => (!fach || c.fach === fach) && (kap === undefined || (c.kapitel || '') === kap));
   if (mode === 'faellig') cs = cs.filter(istFaellig);
   else if (mode === 'falsch') cs = cs.filter(c => c.wrong);
   if (!cs.length) { toast('Keine Karten in dieser Auswahl'); return; }
@@ -489,7 +590,7 @@ function lernen(mode, fach) {
     const neu = ids.filter(id => !karte(id).seen);
     ids = ids.filter(id => karte(id).seen).concat(neu);
   }
-  S = { mode, fach, queue: ids, pos: 0, offen: false, failed: new Set(), stats: { richtig: 0, leicht: 0, falsch: 0 }, hist: [], start: ids.length };
+  S = { mode, fach, kap, queue: ids, pos: 0, offen: false, failed: new Set(), stats: { richtig: 0, leicht: 0, falsch: 0 }, hist: [], start: ids.length };
   if (view.name === 'lernen') { render(); window.scrollTo(0, 0); } else go('lernen');
 }
 
@@ -595,17 +696,19 @@ function undo() {
 
 /* ============ Karte bearbeiten ============ */
 function editor(id, fach) {
-  const c = id ? karte(id) : { fach: fach || '', frage: '', antwort: '' };
+  const c = id ? karte(id) : { fach: fach || '', kapitel: '', frage: '', antwort: '' };
   if (!c) return;
   const fs = faecher().map(f => f.name);
   $('#panel').innerHTML = `
     <div class="nav"><button class="link" data-act="sheetZu">Abbrechen</button><span>${id ? 'Karte bearbeiten' : 'Neue Karte'}</span><button class="link" style="font-weight:600" data-act="sichern" data-id="${id || ''}">Sichern</button></div>
     <div class="group">
       <div class="feld"><label for="ed-fach">Fach</label><input id="ed-fach" list="ed-fl" value="${esc(c.fach)}" autocomplete="off"></div>
+      <div class="feld"><label for="ed-kap">Kapitel (optional)</label><input id="ed-kap" list="ed-kl" value="${esc(c.kapitel || '')}" placeholder="z. B. 3 Datenbanken" autocomplete="off"></div>
       <div class="feld"><label for="ed-frage">Frage</label><textarea id="ed-frage" rows="3">${esc(c.frage)}</textarea></div>
       <div class="feld"><label for="ed-antwort">Antwort</label><textarea id="ed-antwort" rows="5">${esc(c.antwort)}</textarea></div>
     </div>
     <datalist id="ed-fl">${fs.map(f => `<option value="${esc(f)}">`).join('')}</datalist>
+    <datalist id="ed-kl">${[...new Set(db.cards.filter(x => x.kapitel && (!c.fach || x.fach === c.fach)).map(x => x.kapitel))].map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     ${id ? `<div class="group">
       ${c.wrong ? '<button class="row" data-act="nichtFalsch" data-id="' + id + '"><span class="grow" style="color:var(--accent)">Aus „Falsch beantwortet“ entfernen</span></button>' : ''}
       <button class="row" data-act="kartenLoeschen" data-id="${id}"><span class="grow rot-t">Karte löschen</span></button></div>
@@ -615,15 +718,15 @@ function editor(id, fach) {
 }
 function sheetZu() { $('#sheet').classList.remove('auf'); $('#panel').innerHTML = ''; }
 function sichern(id) {
-  const fach = $('#ed-fach').value.trim(), frage = $('#ed-frage').value.trim(), antwort = $('#ed-antwort').value.trim();
+  const fach = $('#ed-fach').value.trim(), kapitel = $('#ed-kap').value.trim(), frage = $('#ed-frage').value.trim(), antwort = $('#ed-antwort').value.trim();
   if (!fach || !frage || !antwort) { toast('Bitte Fach, Frage und Antwort ausfüllen'); return; }
-  if (id) { const c = karte(id); Object.assign(c, { fach, frage, antwort }); }
-  else db.cards.push(neueKarte({ fach, frage, antwort }));
+  if (id) { const c = karte(id); Object.assign(c, { fach, kapitel, frage, antwort }); }
+  else db.cards.push(neueKarte({ fach, kapitel, frage, antwort }));
   speichern(); sheetZu();
   if (view.name === 'fach' && id && !db.cards.some(c => c.fach === view.f)) view.f = fach;
   render(); toast(id ? 'Gesichert' : 'Karte hinzugefügt');
 }
-function neueKarte(k) { return { id: uid(), fach: k.fach, frage: k.frage, antwort: k.antwort, box: 0, due: 0, seen: 0, wrong: false, wrongCount: 0, created: Date.now() }; }
+function neueKarte(k) { return { id: uid(), fach: k.fach, kapitel: k.kapitel || '', frage: k.frage, antwort: k.antwort, box: 0, due: 0, seen: 0, wrong: false, wrongCount: 0, created: Date.now() }; }
 
 /* ============ Import ============ */
 function promptText(fach) {
@@ -634,15 +737,22 @@ function promptText(fach) {
 Regeln:
 - Jede Karte prüft genau eine Sache. Fragen präzise, Antworten kurz (höchstens 2–3 Sätze oder eine kurze Liste).
 - Decke die wichtigsten Begriffe, Definitionen, Zusammenhänge und typische Klausurfragen ab.
+- Ordne die Karten Kapiteln zu – passend zur Gliederung der Unterlagen (z. B. Vorlesungskapitel). Kurze, eindeutige Kapitelnamen.
 - Gib nur die Karten aus, alle in EINEM Codeblock, ohne Einleitung oder Schlusssatz.
 - Format genau so:
 
 # ${f}
+
+## 1 Erstes Kapitel
 F: Frage
 A: Antwort
 
 F: Nächste Frage
 A: Nächste Antwort
+
+## 2 Zweites Kapitel
+F: Frage
+A: Antwort
 
 - Mehrzeilige Antworten sind erlaubt, aber keine Leerzeilen innerhalb einer Karte.
 - Fettdruck mit **so** ist erlaubt.`;
@@ -651,24 +761,28 @@ A: Nächste Antwort
 function ausJson(j, fachStd) {
   if (j && !Array.isArray(j) && Array.isArray(j.cards) && j.cards.every(c => c && c.id && 'frage' in c)) return { backup: j };
   const nimm = (o, ...ks) => { for (const k of ks) for (const kk of Object.keys(o)) if (kk.toLowerCase() === k && o[kk] != null) return String(o[kk]); return ''; };
-  let liste = [], std = fachStd;
+  let liste = [], std = fachStd, stdKap = '';
   if (Array.isArray(j)) liste = j;
   else if (j && typeof j === 'object') {
     std = nimm(j, 'fach', 'subject', 'deck', 'name') || fachStd;
+    stdKap = nimm(j, 'kapitel', 'chapter', 'thema', 'topic');
     liste = j.karten || j.cards || j.flashcards || [];
   }
   return { karten: liste.filter(o => o && typeof o === 'object').map(o => ({
     fach: nimm(o, 'fach', 'subject', 'deck', 'kategorie', 'category') || std,
+    kapitel: nimm(o, 'kapitel', 'chapter', 'thema', 'topic', 'abschnitt', 'section') || stdKap,
     frage: nimm(o, 'frage', 'question', 'front', 'q', 'vorderseite'),
     antwort: nimm(o, 'antwort', 'answer', 'back', 'a', 'rückseite', 'rueckseite'),
   })) };
 }
 
+// Format: "# Fach", "## Kapitel", dann "F: …" / "A: …"
 function parse(text, fachStd) {
   text = String(text || '').replace(/^﻿/, '').replace(/^\s*```.*$/gm, '').trim();
   if (!text) return { karten: [] };
   if (/^[\[{]/.test(text)) { try { return ausJson(JSON.parse(text), fachStd); } catch (e) {} }
-  const out = []; let fach = fachStd, cur = null, feld = null;
+  const out = []; let fach = fachStd, kap = '', cur = null, feld = null;
+  const sauber = t => t.replace(/\*\*/g, '').trim();
   const fertig = () => { if (cur && cur.frage.trim() && cur.antwort.trim()) out.push(cur); cur = null; feld = null; };
   const LABEL = /^\s*(?:\d+[.)]\s*)?\**\s*(F|Frage|Q|Question|A|Antwort|Answer)\s*\**\s*[:：]\s*\**\s*(.*)$/i;
   for (const roh of text.split(/\r?\n/)) {
@@ -676,42 +790,53 @@ function parse(text, fachStd) {
     let m;
     if (!l.trim()) { if (cur && cur.antwort.trim()) fertig(); continue; }
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { fertig(); continue; }
-    if ((m = l.match(/^\s*(?:#{1,4}\s+|Fach\s*:\s*)(.+)$/i))) { fertig(); fach = m[1].replace(/\*\*/g, '').trim(); continue; }
+    if ((m = l.match(/^\s*(#{1,4})\s+(.+)$/))) {
+      fertig();
+      if (m[1].length === 1) { fach = sauber(m[2]); kap = ''; } else kap = sauber(m[2]);
+      continue;
+    }
+    if ((m = l.match(/^\s*Fach\s*:\s*(.+)$/i))) { fertig(); fach = sauber(m[1]); kap = ''; continue; }
+    if ((m = l.match(/^\s*Kapitel\s*:\s*(.+)$/i))) { fertig(); kap = sauber(m[1]); continue; }
     if ((m = l.match(LABEL))) {
       const istFrage = /^(f|frage|q|question)$/i.test(m[1]);
       const inhalt = (m[2].match(/\*\*/g) || []).length % 2 ? m[2].replace(/\*\*\s*$/, '') : m[2];
-      if (istFrage) { fertig(); cur = { fach, frage: inhalt, antwort: '' }; feld = 'frage'; }
+      if (istFrage) { fertig(); cur = { fach, kapitel: kap, frage: inhalt, antwort: '' }; feld = 'frage'; }
       else if (cur) { cur.antwort += (cur.antwort ? '\n' : '') + inhalt; feld = 'antwort'; }
       continue;
     }
     if (!cur) {
       const teile = l.split(/\t| \| /);
       if (teile.length >= 2 && teile[0].trim() && teile[1].trim()) {
-        out.push({ fach: teile.length >= 3 && teile[2].trim() ? teile[2].trim() : fach, frage: teile[0].trim(), antwort: teile[1].trim() });
+        out.push({ fach: teile.length >= 3 && teile[2].trim() ? teile[2].trim() : fach, kapitel: kap, frage: teile[0].trim(), antwort: teile[1].trim() });
       }
       continue;
     }
     if (feld) cur[feld] += '\n' + l.trim();
   }
   fertig();
-  return { karten: out.map(k => ({ fach: (k.fach || '').trim(), frage: k.frage.trim(), antwort: k.antwort.trim() })) };
+  return { karten: out.map(k => ({ fach: (k.fach || '').trim(), kapitel: (k.kapitel || '').trim(), frage: k.frage.trim(), antwort: k.antwort.trim() })) };
 }
 
 function importAuswerten() {
   const fachStd = ($('#imp-fach') || {}).value ? $('#imp-fach').value.trim() : '';
   const r = parse(($('#imp-text') || {}).value, fachStd);
   if (r.backup) return r;
-  const vorhanden = new Set(db.cards.map(c => norm(c.fach) + '|' + norm(c.frage)));
-  const neu = [], ohneFach = [];
+  const vorhanden = new Map(db.cards.map(c => [norm(c.fach) + '|' + norm(c.frage), c]));
+  const neu = [], ohneFach = [], zuordnen = [];
   let doppelt = 0;
   for (const k of r.karten) {
     if (!k.frage || !k.antwort) continue;
     if (!k.fach) { ohneFach.push(k); continue; }
     const key = norm(k.fach) + '|' + norm(k.frage);
-    if (vorhanden.has(key)) { doppelt++; continue; }
-    vorhanden.add(key); neu.push(k);
+    const alt = vorhanden.get(key);
+    if (alt) {
+      // vorhandene Karte ohne Kapitel bekommt das Kapitel aus dem neuen Import
+      if (alt.id && k.kapitel && !alt.kapitel) zuordnen.push([alt, k.kapitel]); else doppelt++;
+      continue;
+    }
+    vorhanden.set(key, k); neu.push(k);
   }
-  return { neu, doppelt, ohneFach: ohneFach.length };
+  return { neu, doppelt, zuordnen, ohneFach: ohneFach.length };
 }
 
 function importVorschau() {
@@ -726,14 +851,18 @@ function importVorschau() {
     btn.disabled = false; btn.textContent = 'Sicherung wiederherstellen'; return;
   }
   const fs = [...new Set(r.neu.map(k => k.fach))];
+  const kaps = new Set(r.neu.filter(k => k.kapitel).map(k => k.fach + '|' + k.kapitel)).size;
   const teile = [];
-  if (r.neu.length) teile.push(`<b>${plural(r.neu.length, 'Karte', 'Karten')}</b> erkannt in ${fs.map(esc).join(', ')}`);
+  if (r.neu.length) teile.push(`<b>${plural(r.neu.length, 'Karte', 'Karten')}</b> erkannt in ${fs.map(esc).join(', ')}${kaps ? ` (${kaps} Kapitel)` : ''}`);
+  if (r.zuordnen.length) teile.push(`<b>${r.zuordnen.length}</b> vorhandene ${r.zuordnen.length === 1 ? 'bekommt ihr' : 'bekommen ihr'} Kapitel`);
   if (r.doppelt) teile.push(`${r.doppelt} schon vorhanden (werden übersprungen)`);
   if (r.ohneFach) teile.push(`<span class="rot-t">${r.ohneFach} ohne Fach – oben ein Fach eintragen</span>`);
   if (!teile.length) teile.push('<span class="rot-t">Keine Karten erkannt. Format: „F: …“ und „A: …“ in eigenen Zeilen.</span>');
   el.innerHTML = teile.join(' · ');
-  if (r.neu.length) el.classList.add('ok');
-  btn.disabled = !r.neu.length; btn.textContent = r.neu.length ? plural(r.neu.length, 'Karte', 'Karten') + ' importieren' : 'Importieren';
+  const n = r.neu.length + r.zuordnen.length;
+  if (n) el.classList.add('ok');
+  btn.disabled = !n;
+  btn.textContent = r.neu.length ? plural(r.neu.length, 'Karte', 'Karten') + ' importieren' : r.zuordnen.length ? 'Kapitel zuordnen' : 'Importieren';
 }
 
 function importieren() {
@@ -742,11 +871,12 @@ function importieren() {
     if (!confirm(`Alle ${db.cards.length} Karten auf diesem Gerät durch die Sicherung (${r.backup.cards.length} Karten) ersetzen?`)) return;
     db = { cards: r.backup.cards, log: r.backup.log || {} }; speichern(); toast('Sicherung wiederhergestellt'); home(); return;
   }
-  if (!r.neu.length) return;
+  if (!r.neu.length && !r.zuordnen.length) return;
   for (const k of r.neu) db.cards.push(neueKarte(k));
+  for (const [c, kap] of r.zuordnen) c.kapitel = kap;
   speichern();
-  const fs = [...new Set(r.neu.map(k => k.fach))];
-  toast(plural(r.neu.length, 'Karte', 'Karten') + ' importiert');
+  const fs = [...new Set(r.neu.map(k => k.fach).concat(r.zuordnen.map(([c]) => c.fach)))];
+  toast(r.neu.length ? plural(r.neu.length, 'Karte', 'Karten') + ' importiert' : 'Kapitel zugeordnet');
   verlauf = [{ name: 'home' }];
   if (fs.length === 1) { view = { name: 'fach', f: fs[0] }; render(); window.scrollTo(0, 0); } else home();
 }
@@ -754,31 +884,50 @@ function importieren() {
 function sicherungJson() { return JSON.stringify({ app: 'karteikarten', version: 1, exportiert: new Date().toISOString(), cards: db.cards, log: db.log }); }
 
 const BEISPIEL = `# Wirtschaftsinformatik
+## 1 Grundlagen
 F: Was ist ein ERP-System?
 A: Integrierte Software, die alle zentralen Geschäftsprozesse (Einkauf, Produktion, Vertrieb, Finanzen, Personal) auf einer gemeinsamen Datenbasis abbildet.
-F: Was bedeutet **Normalisierung** bei relationalen Datenbanken?
-A: Schrittweises Aufteilen von Tabellen, um Redundanzen und Anomalien beim Einfügen, Ändern und Löschen zu vermeiden.
-F: Wann ist eine Relation in der 2. Normalform?
-A: Sie ist in 1NF und jedes Nichtschlüsselattribut hängt voll funktional vom **gesamten** Primärschlüssel ab.
 F: Was ist der Unterschied zwischen IaaS, PaaS und SaaS?
 A: IaaS: Infrastruktur (Server, Speicher)
 PaaS: Plattform zum Entwickeln und Betreiben
 SaaS: fertige Anwendung über das Internet
 
+## 2 Datenbanken
+F: Was bedeutet **Normalisierung** bei relationalen Datenbanken?
+A: Schrittweises Aufteilen von Tabellen, um Redundanzen und Anomalien beim Einfügen, Ändern und Löschen zu vermeiden.
+F: Wann ist eine Relation in der 2. Normalform?
+A: Sie ist in 1NF und jedes Nichtschlüsselattribut hängt voll funktional vom **gesamten** Primärschlüssel ab.
+
 # Makroökonomie
+## 1 Volkswirtschaftliche Gesamtrechnung
 F: Was misst das BIP?
 A: Den Marktwert aller im Inland in einem Zeitraum produzierten Endprodukte und Dienstleistungen.
-F: Wie lautet die Quantitätsgleichung?
-A: \`M · V = P · Y\` (Geldmenge × Umlaufgeschwindigkeit = Preisniveau × reales BIP)
 F: Was ist der Unterschied zwischen nominalem und realem BIP?
-A: Nominal: zu laufenden Preisen. Real: zu Preisen eines Basisjahres, also bereinigt um Preisänderungen.`;
+A: Nominal: zu laufenden Preisen. Real: zu Preisen eines Basisjahres, also bereinigt um Preisänderungen.
+
+## 2 Geld und Inflation
+F: Wie lautet die Quantitätsgleichung?
+A: \`M · V = P · Y\` (Geldmenge × Umlaufgeschwindigkeit = Preisniveau × reales BIP)`;
 
 /* ============ Ereignisse ============ */
 const ACT = {
   go: d => go(d.v, d.f != null ? { f: d.f } : {}),
   zurueck,
   fertig: () => { S = null; zurueck(); if (view.name === 'lernen') home(); },
-  lernen: d => lernen(d.mode, d.f),
+  lernen: d => lernen(d.mode, d.f, d.k),
+  ordner: (d, b) => {
+    const o = b.closest('.ordner'); if (!o || o.classList.contains('such')) return;
+    o.classList.toggle('auf');
+    if (o.classList.contains('auf')) offeneKapitel.add(o.dataset.key); else offeneKapitel.delete(o.dataset.key);
+  },
+  kapUmbenennen: d => {
+    const neu = prompt('Neuer Name für das Kapitel (leer lassen = Kapitel auflösen):', d.k);
+    if (neu === null) return;
+    const n = neu.trim();
+    db.cards.forEach(c => { if (c.fach === d.f && (c.kapitel || '') === d.k) c.kapitel = n; });
+    offeneKapitel.delete(d.f + '|' + d.k); if (n) offeneKapitel.add(d.f + '|' + n);
+    speichern(); render();
+  },
   zeigen: () => umdrehen(),
   bewerten: d => bewerten(+d.g),
   undo,
@@ -826,8 +975,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'imp-text' || e.target.id === 'imp-fach') importVorschau();
   if (e.target.id === 'suche') {
-    const q = norm(e.target.value);
-    document.querySelectorAll('#liste .row').forEach(r => { r.style.display = !q || r.dataset.text.includes(q) ? '' : 'none'; });
+    suchen(e.target.value);
   }
 });
 document.addEventListener('change', e => {
