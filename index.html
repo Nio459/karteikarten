@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Karten">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Karteikarten</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#000;--sub:#6e6e73;--sep:rgba(60,60,67,.2);--accent:#007aff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;--fill:rgba(118,118,128,.12);--shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.65);--accent:#0a84ff;--red:#ff453a;--green:#30d158;--orange:#ff9f0a;--fill:rgba(118,118,128,.24);--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+#app{max-width:640px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom));min-height:100vh}
+#app.mit-leiste{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.nav{display:flex;align-items:center;justify-content:space-between;height:48px;margin:0 -8px}
+.nav>div{display:flex;gap:2px}
+.link{background:none;border:0;color:var(--accent);padding:8px;font-size:17px;cursor:pointer;display:flex;align-items:center;gap:2px}
+.link:disabled{opacity:.3}
+.link svg{width:24px;height:24px}
+h1{font-size:32px;font-weight:700;margin:2px 0 6px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sub{color:var(--sub);font-size:15px;margin:0 0 18px}
+.caption{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.02em;margin:0 16px 7px}
+.fuss{font-size:13px;color:var(--sub);margin:-16px 16px 24px;line-height:1.4}
+.group{background:var(--card);border-radius:12px;overflow:hidden;margin:0 0 26px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:48px;position:relative;width:100%;border:0;background:none;text-align:left;cursor:pointer}
+.row:active:not(:disabled){background:var(--fill)}
+.row:disabled{cursor:default}
+.row:disabled .grow>span:first-child{color:var(--sub)}
+.row+.row::before,.row+.feld::before,.feld+.feld::before,.feld+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;transform:scaleY(.5);background:var(--sep)}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.klein{font-size:13px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev::after{content:"";width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.55;margin-left:2px;flex:none}
+.badge{min-width:26px;padding:2px 8px;border-radius:13px;font-size:15px;font-weight:600;text-align:center;flex:none;color:#fff;background:var(--accent)}
+.badge.rot{background:var(--red)}.badge.grau{background:var(--fill);color:var(--sub)}
+.ico{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff}
+.ico svg{width:18px;height:18px}
+.punkt{width:12px;height:12px;border-radius:50%;flex:none}
+.rot-t{color:var(--red)}
+.btn{display:block;width:100%;padding:15px;border-radius:13px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:17px;cursor:pointer;margin:0 0 26px;text-align:center}
+.btn:active{opacity:.8}
+.btn:disabled{background:var(--fill);color:var(--sub);cursor:default}
+.btn.zweit{background:var(--card);color:var(--accent)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 22px}
+.stat div{background:var(--card);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--sub)}
+.feld{position:relative;padding:4px 16px}
+.feld input,.feld textarea,.feld select{width:100%;border:0;background:none;padding:10px 0;outline:none;resize:vertical}
+.feld label{display:block;font-size:12px;color:var(--sub);padding-top:8px}
+textarea{line-height:1.4}
+.suche{width:100%;border:0;border-radius:10px;background:var(--fill);padding:9px 12px;margin:0 0 10px;outline:none}
+.leer{text-align:center;padding:48px 12px 24px}
+.leer svg{width:76px;height:76px;color:var(--accent);margin-bottom:10px}
+.leer p{color:var(--sub);margin:6px 0 26px}
+/* Lernen */
+.fortschritt{height:4px;border-radius:2px;background:var(--fill);overflow:hidden;margin:2px 0 16px}
+.fortschritt div{height:100%;background:var(--accent);transition:width .25s}
+.karte{background:var(--card);border-radius:18px;padding:22px 20px 26px;min-height:52vh;box-shadow:var(--shadow);display:flex;flex-direction:column;cursor:pointer;user-select:text;-webkit-user-select:text}
+.karte .kopf{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);margin-bottom:auto;gap:8px}
+.karte .kopf .rot-t{font-weight:600}
+.frage{font-size:22px;font-weight:600;line-height:1.3;margin:26px 0;overflow-wrap:anywhere}
+.antwort{border-top:1px solid var(--sep);padding-top:20px;font-size:19px;line-height:1.4;margin-bottom:auto;overflow-wrap:anywhere;animation:rein .2s ease}
+.tipp{color:var(--sub);font-size:14px;text-align:center;margin-bottom:auto}
+@keyframes rein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--fill);padding:1px 5px;border-radius:5px}
+.leiste{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+.leiste>div{max-width:640px;margin:0 auto;display:grid;gap:10px}
+.leiste .drei{grid-template-columns:repeat(3,1fr)}
+.bew{border:0;border-radius:13px;padding:11px 4px 10px;color:#fff;font-weight:600;font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.bew small{font-weight:400;font-size:12px;opacity:.85}
+.bew:active{filter:brightness(.9)}
+.bew.f{background:var(--red)}.bew.r{background:var(--green)}.bew.l{background:var(--accent)}
+.leiste .btn{margin:0}
+/* Sheet */
+#sheet{position:fixed;inset:0;display:none;z-index:10}
+#sheet.auf{display:block}
+#sheet .hg{position:absolute;inset:0;background:rgba(0,0,0,.4);animation:hg .2s}
+#sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom));animation:hoch .25s ease}
+#sheet .panel>*{max-width:640px;margin-left:auto;margin-right:auto}
+#sheet .nav{margin-left:auto;margin-right:auto;font-weight:600}
+@media (min-width:700px){#sheet .panel{left:50%;right:auto;width:600px;transform:translateX(-50%);bottom:auto;top:6vh;border-radius:14px;animation:hg .2s}}
+@keyframes hoch{from{transform:translateY(100%)}to{transform:none}}
+@keyframes hg{from{opacity:0}to{opacity:1}}
+#toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(40,40,40,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw;text-align:center}
+#toast.zeigen{opacity:1}
+.vorschau{font-size:15px;color:var(--sub);margin:-14px 16px 18px;min-height:20px}
+.vorschau b{color:var(--text)}
+.vorschau.ok b{color:var(--green)}
+.prompt{white-space:pre-wrap;font-size:13px;color:var(--sub);padding:12px 16px;max-height:150px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+.knoepfe{display:flex;gap:8px;padding:0 16px 12px;flex-wrap:wrap}
+.chip{border:0;background:var(--fill);color:var(--accent);border-radius:16px;padding:7px 13px;font-size:15px;cursor:pointer}
+.hilfe{font-size:15px;line-height:1.45;padding:12px 16px}
+.hilfe p{margin:0 0 10px}.hilfe p:last-child{margin:0}
+@media (hover:hover){.row:hover:not(:disabled){background:var(--fill)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"><div class="hg" data-act="sheetZu"></div><div class="panel" id="panel"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ============ Daten ============ */
+const KEY = 'karteikarten.v1';
+const DAY = 864e5;
+const INTERVALLE = [0, 1, 3, 7, 16, 35, 80, 180];   // Tage je Stufe
+const FARBEN = ['#007aff', '#34c759', '#ff9500', '#af52de', '#ff2d55', '#5ac8fa', '#ffcc00', '#5856d6', '#30b0c7', '#a2845e'];
+
+let db = laden();
+let view = { name: 'home' };
+let verlauf = [];
+let S = null;          // laufende Lernrunde
+
+function laden() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.cards)) { d.log = d.log || {}; return d; }
+  } catch (e) {}
+  return { cards: [], log: {} };
+}
+function speichern() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { toast('Speichern fehlgeschlagen – Speicher voll?'); }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ============ Helfer ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+const einzeilig = s => String(s).replace(/\*\*/g, '').replace(/\s*\n\s*/g, ' · ');
+const tagStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const tagKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const istFaellig = c => (c.due || 0) <= Date.now();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const karte = id => db.cards.find(c => c.id === id);
+const norm = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function farbe(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return FARBEN[h % FARBEN.length]; }
+function tage(n) { return n <= 0 ? 'jetzt' : n === 1 ? 'morgen' : n < 30 ? n + ' Tage' : n < 60 ? '1 Monat' : Math.round(n / 30) + ' Monate'; }
+function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('zeigen'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('zeigen'), 2200); }
+
+async function kopieren(t) {
+  try { await navigator.clipboard.writeText(t); toast('In die Zwischenablage kopiert'); return; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); toast(ok ? 'In die Zwischenablage kopiert' : 'Kopieren nicht möglich');
+}
+
+function faecher() {
+  const m = new Map();
+  for (const c of db.cards) {
+    if (!m.has(c.fach)) m.set(c.fach, { name: c.fach, total: 0, due: 0, wrong: 0, neu: 0 });
+    const f = m.get(c.fach); f.total++;
+    if (istFaellig(c)) f.due++; if (c.wrong) f.wrong++; if (!c.seen) f.neu++;
+  }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+function serie() {
+  let n = 0, t = Date.now();
+  if (!db.log[tagKey(t)]) t -= DAY;
+  while (db.log[tagKey(t)]) { n++; t -= DAY; }
+  return n;
+}
+
+const ICON = {
+  zahnrad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  zurueck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  kreuz: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  stapel: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/></svg>',
+  uhr: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  mischen: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20L20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>',
+  karten: '<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="10" y="22" width="48" height="36" rx="6"/><path d="M20 14h44a6 6 0 0 1 6 6v30"/><path d="M22 36h24M22 45h16" stroke-linecap="round"/></svg>',
+};
+
+/* ============ Navigation ============ */
+function go(name, params = {}) { verlauf.push(view); view = { name, ...params }; render(); window.scrollTo(0, 0); }
+function zurueck() { view = verlauf.pop() || { name: 'home' }; render(); }
+function home() { verlauf = []; view = { name: 'home' }; render(); window.scrollTo(0, 0); }
+function render() {
+  const fn = V[view.name] || V.home;
+  const app = $('#app');
+  app.innerHTML = fn();
+  app.classList.toggle('mit-leiste', view.name === 'lernen');
+  if (view.name === 'import') importVorschau();
+}
+
+/* ============ Ansichten ============ */
+const V = {};
+
+V.home = () => {
+  if (!db.cards.length) return `
+    <div class="nav"><span></span><div><button class="link" data-act="go" data-v="einstellungen" aria-label="Einstellungen">${ICON.zahnrad}</button></div></div>
+    <div class="leer">${ICON.karten}
+      <h1>Karteikarten</h1>
+      <p>Lass dir Karten von Claude erstellen und füge sie hier ein.<br>Sortiert nach Fach, mit Wiederholung im richtigen Abstand.</p>
+      <button class="btn" data-act="go" data-v="import">Karten importieren</button>
+      <button class="btn zweit" data-act="beispiel">Beispielkarten ausprobieren</button>
+    </div>`;
+  const fs = faecher();
+  const due = db.cards.filter(istFaellig).length;
+  const wrong = db.cards.filter(c => c.wrong).length;
+  const heute = db.log[tagKey(Date.now())] || 0, st = serie();
+  return `
+    <div class="nav"><span></span><div>
+      <button class="link" data-act="go" data-v="einstellungen" aria-label="Einstellungen">${ICON.zahnrad}</button>
+      <button class="link" data-act="go" data-v="import" aria-label="Karten importieren">${ICON.plus}</button>
+    </div></div>
+    <h1>Karteikarten</h1>
+    <p class="sub">${heute ? plural(heute, 'Karte', 'Karten') + ' heute gelernt' : 'Heute noch nichts gelernt'}${st > 1 ? ' · ' + st + ' Tage in Folge' : ''}</p>
+    <button class="btn" data-act="lernen" data-mode="faellig" ${due ? '' : 'disabled'}>${due ? plural(due, 'fällige Karte', 'fällige Karten') + ' lernen' : 'Für heute alles erledigt ✓'}</button>
+    <div class="group">
+      <button class="row" data-act="lernen" data-mode="falsch" ${wrong ? '' : 'disabled'}>
+        <span class="ico" style="background:var(--red)">${ICON.kreuz}</span>
+        <span class="grow"><span>Falsch beantwortet</span><span class="klein">${wrong ? 'Jetzt nachholen – aus allen Fächern' : 'Nichts nachzuholen'}</span></span>
+        <span class="badge ${wrong ? 'rot' : 'grau'}">${wrong}</span>
+      </button>
+    </div>
+    <div class="caption">Fächer</div>
+    <div class="group">${fs.map(f => `
+      <button class="row chev" data-act="go" data-v="fach" data-f="${esc(f.name)}">
+        <span class="punkt" style="background:${farbe(f.name)}"></span>
+        <span class="grow"><span>${esc(f.name)}</span><span class="klein">${plural(f.total, 'Karte', 'Karten')}${f.neu ? ' · ' + f.neu + ' neu' : ''}${f.wrong ? ' · <span class="rot-t">' + f.wrong + ' falsch</span>' : ''}</span></span>
+        ${f.due ? `<span class="badge">${f.due}</span>` : ''}
+      </button>`).join('')}
+    </div>`;
+};
+
+V.fach = () => {
+  const name = view.f;
+  const cs = db.cards.filter(c => c.fach === name);
+  if (!cs.length) { setTimeout(home); return ''; }
+  const due = cs.filter(istFaellig).length, wrong = cs.filter(c => c.wrong).length;
+  const sortiert = cs.slice().sort((a, b) => (b.wrong - a.wrong) || ((a.created || 0) - (b.created || 0)));
+  return `
+    <div class="nav"><button class="link" data-act="zurueck">${ICON.zurueck}Fächer</button>
+      <div><button class="link" data-act="neu" data-f="${esc(name)}" aria-label="Karte hinzufügen">${ICON.plus}</button></div></div>
+    <h1>${esc(name)}</h1>
+    <p class="sub">${plural(cs.length, 'Karte', 'Karten')}</p>
+    <div class="group">
+      <button class="row" data-act="lernen" data-mode="faellig" data-f="${esc(name)}" ${due ? '' : 'disabled'}>
+        <span class="ico" style="background:var(--accent)">${ICON.uhr}</span>
+        <span class="grow"><span>Fällige lernen</span><span class="klein">${due ? 'Wiederholung nach Plan' : 'Heute nichts fällig'}</span></span>
+        <span class="badge ${due ? '' : 'grau'}">${due}</span></button>
+      <button class="row" data-act="lernen" data-mode="falsch" data-f="${esc(name)}" ${wrong ? '' : 'disabled'}>
+        <span class="ico" style="background:var(--red)">${ICON.kreuz}</span>
+        <span class="grow"><span>Falsche nachholen</span><span class="klein">${wrong ? 'Nur die Karten, die du falsch hattest' : 'Nichts nachzuholen'}</span></span>
+        <span class="badge ${wrong ? 'rot' : 'grau'}">${wrong}</span></button>
+      <button class="row" data-act="lernen" data-mode="alle" data-f="${esc(name)}">
+        <span class="ico" style="background:var(--orange)">${ICON.mischen}</span>
+        <span class="grow"><span>Alle durchgehen</span><span class="klein">Gemischt, z. B. vor der Klausur</span></span>
+        <span class="badge grau">${cs.length}</span></button>
+    </div>
+    <div class="caption">Karten</div>
+    <input class="suche" type="search" placeholder="Suchen" id="suche" autocomplete="off">
+    <div class="group" id="liste">${sortiert.map(c => `
+      <button class="row chev" data-act="edit" data-id="${c.id}" data-text="${esc(norm(c.frage + ' ' + c.antwort))}">
+        ${c.wrong ? '<span class="punkt" style="background:var(--red)" title="falsch beantwortet"></span>' : ''}
+        <span class="grow"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(einzeilig(c.frage))}</span><span class="klein">${esc(einzeilig(c.antwort))}</span></span>
+      </button>`).join('')}
+    </div>
+    <div class="group">
+      <button class="row" data-act="neu" data-f="${esc(name)}"><span class="grow" style="color:var(--accent)">Karte hinzufügen</span></button>
+      <button class="row" data-act="umbenennen"><span class="grow" style="color:var(--accent)">Fach umbenennen</span></button>
+      <button class="row" data-act="fachLoeschen"><span class="grow rot-t">Fach löschen</span></button>
+    </div>`;
+};
+
+V.lernen = () => {
+  if (!S) { setTimeout(home); return ''; }
+  if (S.pos >= S.queue.length) return V.ende();
+  const c = karte(S.queue[S.pos]);
+  if (!c) { S.queue.splice(S.pos, 1); return V.lernen(); }
+  const rest = S.queue.length - S.pos;
+  const fertig = S.queue.length ? S.pos / S.queue.length * 100 : 0;
+  const titel = { faellig: 'Fällig', falsch: 'Falsche nachholen', alle: 'Alle' }[S.mode];
+  return `
+    <div class="nav"><button class="link" data-act="beenden">Beenden</button>
+      <span style="font-weight:600;font-size:15px">${titel} · noch ${rest}</span>
+      <button class="link" data-act="undo" ${S.hist.length ? '' : 'disabled'}>Zurück</button></div>
+    <div class="fortschritt"><div style="width:${fertig}%"></div></div>
+    <div class="karte" data-act="zeigen">
+      <div class="kopf"><span><span class="punkt" style="display:inline-block;width:8px;height:8px;background:${farbe(c.fach)};margin-right:6px"></span>${esc(c.fach)}</span>
+        <span>${S.failed.has(c.id) ? '<span class="rot-t">nochmal</span>' : c.wrong ? '<span class="rot-t">zuletzt falsch</span>' : !c.seen ? 'neu' : ''}</span></div>
+      <div class="frage">${fmt(c.frage)}</div>
+      ${S.offen ? `<div class="antwort">${fmt(c.antwort)}</div>` : '<div class="tipp">Tippen, um die Antwort zu sehen</div>'}
+    </div>
+    <div style="text-align:center;margin-top:10px"><button class="link" style="display:inline-flex;font-size:15px" data-act="edit" data-id="${c.id}">Karte bearbeiten</button></div>
+    <div class="leiste"><div class="${S.offen ? 'drei' : ''}">${S.offen ? `
+      <button class="bew f" data-act="bewerten" data-g="0">Falsch<small>nochmal</small></button>
+      <button class="bew r" data-act="bewerten" data-g="1">Richtig<small>${naechste(c, 1)}</small></button>
+      <button class="bew l" data-act="bewerten" data-g="2">Leicht<small>${naechste(c, 2)}</small></button>`
+      : '<button class="btn" data-act="zeigen">Antwort zeigen</button>'}
+    </div></div>`;
+};
+
+V.ende = () => {
+  const st = S.stats, n = st.richtig + st.leicht + st.falsch;
+  const scope = db.cards.filter(c => !S.fach || c.fach === S.fach);
+  const wrong = scope.filter(c => c.wrong).length;
+  const quote = n ? Math.round((S.start - S.failed.size) / S.start * 100) : 0;
+  return `
+    <div class="nav"><span></span><span></span><span></span></div>
+    <div class="leer" style="padding-top:28px">
+      <h1>${quote >= 90 ? 'Stark! 🎉' : quote >= 60 ? 'Gut gemacht' : 'Runde geschafft'}</h1>
+      <p>${plural(S.start, 'Karte', 'Karten')} – ${quote} % beim ersten Versuch gewusst</p>
+    </div>
+    <div class="stat">
+      <div><b style="color:var(--green)">${st.richtig}</b><span>richtig</span></div>
+      <div><b style="color:var(--accent)">${st.leicht}</b><span>leicht</span></div>
+      <div><b style="color:var(--red)">${st.falsch}</b><span>falsch</span></div>
+    </div>
+    ${wrong ? `<button class="btn" data-act="lernen" data-mode="falsch" ${S.fach ? `data-f="${esc(S.fach)}"` : ''}>${plural(wrong, 'falsche Karte', 'falsche Karten')} nachholen</button>` : ''}
+    <button class="btn ${wrong ? 'zweit' : ''}" data-act="fertig">Fertig</button>`;
+};
+
+V.import = () => {
+  const fs = faecher().map(f => f.name);
+  return `
+    <div class="nav"><button class="link" data-act="zurueck">${ICON.zurueck}Zurück</button><span></span></div>
+    <h1>Karten importieren</h1>
+    <p class="sub">So kommen Karten von Claude in die App.</p>
+    <div class="caption">1 · Prompt für Claude</div>
+    <div class="group">
+      <div class="feld"><label for="imp-fach">Fach</label><input id="imp-fach" list="fachliste" placeholder="z. B. Makroökonomie" value="${esc(view.f || '')}" autocomplete="off"></div>
+      <div class="prompt" id="imp-prompt"></div>
+      <div class="knoepfe"><button class="chip" data-act="promptKopieren">Prompt kopieren</button></div>
+    </div>
+    <p class="fuss">Prompt in Claude einfügen, Thema oder Unterlagen (PDF, Folien, Mitschrift) dazugeben. Den Codeblock aus Claudes Antwort kopieren.</p>
+    <div class="caption">2 · Antwort einfügen</div>
+    <div class="group">
+      <div class="feld"><textarea id="imp-text" rows="9" placeholder="# Makroökonomie&#10;F: Was misst das BIP?&#10;A: Den Wert aller im Inland produzierten Endprodukte und Dienstleistungen in einem Zeitraum."></textarea></div>
+      <div class="knoepfe">
+        <button class="chip" data-act="einfuegen">Aus Zwischenablage</button>
+        <button class="chip" data-act="datei">Datei wählen</button>
+        <button class="chip" data-act="leeren">Leeren</button>
+      </div>
+    </div>
+    <div class="vorschau" id="imp-vorschau"></div>
+    <button class="btn" id="imp-btn" data-act="importieren" disabled>Importieren</button>
+    <input type="file" id="imp-datei" accept=".txt,.md,.json,.csv,.tsv,text/*,application/json" hidden>
+    <datalist id="fachliste">${fs.map(f => `<option value="${esc(f)}">`).join('')}</datalist>`;
+};
+
+V.einstellungen = () => {
+  const n = db.cards.length, seen = db.cards.filter(c => c.seen).length;
+  return `
+    <div class="nav"><button class="link" data-act="zurueck">${ICON.zurueck}Zurück</button><span></span></div>
+    <h1>Einstellungen</h1>
+    <p class="sub">${plural(n, 'Karte', 'Karten')}, davon ${seen} schon gelernt</p>
+    <div class="caption">Sicherung</div>
+    <div class="group">
+      <button class="row" data-act="export"><span class="grow" style="color:var(--accent)">Sicherung als Datei speichern</span></button>
+      <button class="row" data-act="exportKopieren"><span class="grow" style="color:var(--accent)">Sicherung kopieren</span></button>
+      <button class="row" data-act="go" data-v="import"><span class="grow" style="color:var(--accent)">Sicherung wiederherstellen</span></button>
+    </div>
+    <p class="fuss">Deine Karten liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, z. B. in iCloud Drive. Zum Wiederherstellen die Sicherungsdatei unter „Importieren“ wählen.</p>
+    <div class="caption">So funktioniert's</div>
+    <div class="group"><div class="hilfe">
+      <p><b>Falsch</b> – die Karte kommt in derselben Runde nochmal und landet in <span class="rot-t">Falsch beantwortet</span>.</p>
+      <p>Aus „Falsch beantwortet“ verschwindet sie erst, wenn du sie in einer späteren Runde <b>beim ersten Versuch</b> richtig hast.</p>
+      <p><b>Richtig / Leicht</b> – der Abstand bis zur nächsten Wiederholung wächst: 1 → 3 → 7 → 16 → 35 Tage usw. „Leicht“ überspringt eine Stufe.</p>
+      <p><b>Alle durchgehen</b> ändert deinen Plan nicht, nur falsche Antworten zählen.</p>
+    </div></div>
+    <div class="group">
+      <button class="row" data-act="reset"><span class="grow rot-t">Lernfortschritt zurücksetzen</span></button>
+      <button class="row" data-act="allesLoeschen"><span class="grow rot-t">Alle Karten löschen</span></button>
+    </div>`;
+};
+
+/* ============ Lernen ============ */
+function lernen(mode, fach) {
+  let cs = db.cards.filter(c => !fach || c.fach === fach);
+  if (mode === 'faellig') cs = cs.filter(istFaellig);
+  else if (mode === 'falsch') cs = cs.filter(c => c.wrong);
+  if (!cs.length) { toast('Keine Karten in dieser Auswahl'); return; }
+  let ids = mischen(cs.map(c => c.id));
+  if (mode === 'faellig') {           // erst Wiederholungen, dann neue Karten
+    const neu = ids.filter(id => !karte(id).seen);
+    ids = ids.filter(id => karte(id).seen).concat(neu);
+  }
+  S = { mode, fach, queue: ids, pos: 0, offen: false, failed: new Set(), stats: { richtig: 0, leicht: 0, falsch: 0 }, hist: [], start: ids.length };
+  if (view.name === 'lernen') { render(); window.scrollTo(0, 0); } else go('lernen');
+}
+
+function naechste(c, g) {
+  if (S.failed.has(c.id)) return 'morgen';
+  if (!istFaellig(c)) return c.wrong ? 'ist dann raus' : '✓';
+  return tage(INTERVALLE[Math.min(INTERVALLE.length - 1, (c.box || 0) + g)]);
+}
+
+function bewerten(g) {
+  const c = karte(S.queue[S.pos]);
+  if (!c || !S.offen) return;
+  const now = Date.now(), heute = tagKey(now);
+  S.hist.push({ pos: S.pos, queue: S.queue.slice(), card: { ...c }, stats: { ...S.stats }, failed: [...S.failed], log: db.log[heute] || 0 });
+  if (S.hist.length > 50) S.hist.shift();
+  const ersterVersuch = !S.failed.has(c.id);
+  const zaehlt = istFaellig(c);
+  c.seen = (c.seen || 0) + 1; c.last = now;
+  if (g === 0) {
+    S.stats.falsch++;
+    c.box = 0; c.due = now; c.wrong = true; c.wrongCount = (c.wrongCount || 0) + 1;
+    S.failed.add(c.id);
+    S.queue.splice(Math.min(S.queue.length, S.pos + 4), 0, c.id);   // kommt nach 3 Karten wieder
+  } else {
+    S.stats[g === 2 ? 'leicht' : 'richtig']++;
+    if (ersterVersuch) {
+      c.wrong = false;
+      if (zaehlt) { c.box = Math.min(INTERVALLE.length - 1, (c.box || 0) + g); c.due = tagStart(now) + INTERVALLE[c.box] * DAY; }
+    } else { c.box = 1; c.due = tagStart(now) + DAY; }      // nach Fehler: morgen wieder
+  }
+  db.log[heute] = (db.log[heute] || 0) + 1;
+  speichern();
+  S.pos++; S.offen = false;
+  render();
+}
+
+function undo() {
+  const h = S && S.hist.pop(); if (!h) return;
+  const i = db.cards.findIndex(x => x.id === h.card.id);
+  if (i >= 0) db.cards[i] = h.card;
+  S.pos = h.pos; S.queue = h.queue; S.stats = h.stats; S.failed = new Set(h.failed); S.offen = true;
+  db.log[tagKey(Date.now())] = h.log;
+  speichern(); render();
+}
+
+/* ============ Karte bearbeiten ============ */
+function editor(id, fach) {
+  const c = id ? karte(id) : { fach: fach || '', frage: '', antwort: '' };
+  if (!c) return;
+  const fs = faecher().map(f => f.name);
+  $('#panel').innerHTML = `
+    <div class="nav"><button class="link" data-act="sheetZu">Abbrechen</button><span>${id ? 'Karte bearbeiten' : 'Neue Karte'}</span><button class="link" style="font-weight:600" data-act="sichern" data-id="${id || ''}">Sichern</button></div>
+    <div class="group">
+      <div class="feld"><label for="ed-fach">Fach</label><input id="ed-fach" list="ed-fl" value="${esc(c.fach)}" autocomplete="off"></div>
+      <div class="feld"><label for="ed-frage">Frage</label><textarea id="ed-frage" rows="3">${esc(c.frage)}</textarea></div>
+      <div class="feld"><label for="ed-antwort">Antwort</label><textarea id="ed-antwort" rows="5">${esc(c.antwort)}</textarea></div>
+    </div>
+    <datalist id="ed-fl">${fs.map(f => `<option value="${esc(f)}">`).join('')}</datalist>
+    ${id ? `<div class="group">
+      ${c.wrong ? '<button class="row" data-act="nichtFalsch" data-id="' + id + '"><span class="grow" style="color:var(--accent)">Aus „Falsch beantwortet“ entfernen</span></button>' : ''}
+      <button class="row" data-act="kartenLoeschen" data-id="${id}"><span class="grow rot-t">Karte löschen</span></button></div>
+      <p class="fuss" style="margin-top:-16px">${c.seen ? `${plural(c.seen, 'mal', 'mal')} gelernt, ${c.wrongCount || 0}× falsch · nächste Wiederholung: ${istFaellig(c) ? 'jetzt' : new Date(c.due).toLocaleDateString('de-DE')}` : 'Noch nicht gelernt'}</p>` : ''}`;
+  $('#sheet').classList.add('auf');
+  if (!id) setTimeout(() => $(fach ? '#ed-frage' : '#ed-fach').focus(), 300);
+}
+function sheetZu() { $('#sheet').classList.remove('auf'); $('#panel').innerHTML = ''; }
+function sichern(id) {
+  const fach = $('#ed-fach').value.trim(), frage = $('#ed-frage').value.trim(), antwort = $('#ed-antwort').value.trim();
+  if (!fach || !frage || !antwort) { toast('Bitte Fach, Frage und Antwort ausfüllen'); return; }
+  if (id) { const c = karte(id); Object.assign(c, { fach, frage, antwort }); }
+  else db.cards.push(neueKarte({ fach, frage, antwort }));
+  speichern(); sheetZu();
+  if (view.name === 'fach' && id && !db.cards.some(c => c.fach === view.f)) view.f = fach;
+  render(); toast(id ? 'Gesichert' : 'Karte hinzugefügt');
+}
+function neueKarte(k) { return { id: uid(), fach: k.fach, frage: k.frage, antwort: k.antwort, box: 0, due: 0, seen: 0, wrong: false, wrongCount: 0, created: Date.now() }; }
+
+/* ============ Import ============ */
+function promptText(fach) {
+  const f = fach || 'FACH';
+  return `Erstelle Karteikarten für das Fach „${f}“ zu folgendem Inhalt:
+[THEMA ODER UNTERLAGEN HIER EINFÜGEN]
+
+Regeln:
+- Jede Karte prüft genau eine Sache. Fragen präzise, Antworten kurz (höchstens 2–3 Sätze oder eine kurze Liste).
+- Decke die wichtigsten Begriffe, Definitionen, Zusammenhänge und typische Klausurfragen ab.
+- Gib nur die Karten aus, alle in EINEM Codeblock, ohne Einleitung oder Schlusssatz.
+- Format genau so:
+
+# ${f}
+F: Frage
+A: Antwort
+
+F: Nächste Frage
+A: Nächste Antwort
+
+- Mehrzeilige Antworten sind erlaubt, aber keine Leerzeilen innerhalb einer Karte.
+- Fettdruck mit **so** ist erlaubt.`;
+}
+
+function ausJson(j, fachStd) {
+  if (j && !Array.isArray(j) && Array.isArray(j.cards) && j.cards.every(c => c && c.id && 'frage' in c)) return { backup: j };
+  const nimm = (o, ...ks) => { for (const k of ks) for (const kk of Object.keys(o)) if (kk.toLowerCase() === k && o[kk] != null) return String(o[kk]); return ''; };
+  let liste = [], std = fachStd;
+  if (Array.isArray(j)) liste = j;
+  else if (j && typeof j === 'object') {
+    std = nimm(j, 'fach', 'subject', 'deck', 'name') || fachStd;
+    liste = j.karten || j.cards || j.flashcards || [];
+  }
+  return { karten: liste.filter(o => o && typeof o === 'object').map(o => ({
+    fach: nimm(o, 'fach', 'subject', 'deck', 'kategorie', 'category') || std,
+    frage: nimm(o, 'frage', 'question', 'front', 'q', 'vorderseite'),
+    antwort: nimm(o, 'antwort', 'answer', 'back', 'a', 'rückseite', 'rueckseite'),
+  })) };
+}
+
+function parse(text, fachStd) {
+  text = String(text || '').replace(/^﻿/, '').replace(/^\s*```.*$/gm, '').trim();
+  if (!text) return { karten: [] };
+  if (/^[\[{]/.test(text)) { try { return ausJson(JSON.parse(text), fachStd); } catch (e) {} }
+  const out = []; let fach = fachStd, cur = null, feld = null;
+  const fertig = () => { if (cur && cur.frage.trim() && cur.antwort.trim()) out.push(cur); cur = null; feld = null; };
+  const LABEL = /^\s*(?:\d+[.)]\s*)?\**\s*(F|Frage|Q|Question|A|Antwort|Answer)\s*\**\s*[:：]\s*\**\s*(.*)$/i;
+  for (const roh of text.split(/\r?\n/)) {
+    const l = roh.replace(/\s+$/, '');
+    let m;
+    if (!l.trim()) { if (cur && cur.antwort.trim()) fertig(); continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { fertig(); continue; }
+    if ((m = l.match(/^\s*(?:#{1,4}\s+|Fach\s*:\s*)(.+)$/i))) { fertig(); fach = m[1].replace(/\*\*/g, '').trim(); continue; }
+    if ((m = l.match(LABEL))) {
+      const istFrage = /^(f|frage|q|question)$/i.test(m[1]);
+      const inhalt = (m[2].match(/\*\*/g) || []).length % 2 ? m[2].replace(/\*\*\s*$/, '') : m[2];
+      if (istFrage) { fertig(); cur = { fach, frage: inhalt, antwort: '' }; feld = 'frage'; }
+      else if (cur) { cur.antwort += (cur.antwort ? '\n' : '') + inhalt; feld = 'antwort'; }
+      continue;
+    }
+    if (!cur) {
+      const teile = l.split(/\t| \| /);
+      if (teile.length >= 2 && teile[0].trim() && teile[1].trim()) {
+        out.push({ fach: teile.length >= 3 && teile[2].trim() ? teile[2].trim() : fach, frage: teile[0].trim(), antwort: teile[1].trim() });
+      }
+      continue;
+    }
+    if (feld) cur[feld] += '\n' + l.trim();
+  }
+  fertig();
+  return { karten: out.map(k => ({ fach: (k.fach || '').trim(), frage: k.frage.trim(), antwort: k.antwort.trim() })) };
+}
+
+function importAuswerten() {
+  const fachStd = ($('#imp-fach') || {}).value ? $('#imp-fach').value.trim() : '';
+  const r = parse(($('#imp-text') || {}).value, fachStd);
+  if (r.backup) return r;
+  const vorhanden = new Set(db.cards.map(c => norm(c.fach) + '|' + norm(c.frage)));
+  const neu = [], ohneFach = [];
+  let doppelt = 0;
+  for (const k of r.karten) {
+    if (!k.frage || !k.antwort) continue;
+    if (!k.fach) { ohneFach.push(k); continue; }
+    const key = norm(k.fach) + '|' + norm(k.frage);
+    if (vorhanden.has(key)) { doppelt++; continue; }
+    vorhanden.add(key); neu.push(k);
+  }
+  return { neu, doppelt, ohneFach: ohneFach.length };
+}
+
+function importVorschau() {
+  const p = $('#imp-prompt'); if (p) p.textContent = promptText($('#imp-fach').value.trim());
+  const el = $('#imp-vorschau'), btn = $('#imp-btn'); if (!el) return;
+  const text = $('#imp-text').value.trim();
+  el.className = 'vorschau';
+  if (!text) { el.innerHTML = ''; btn.disabled = true; btn.textContent = 'Importieren'; return; }
+  const r = importAuswerten();
+  if (r.backup) {
+    el.innerHTML = `<b>Sicherung erkannt:</b> ${plural(r.backup.cards.length, 'Karte', 'Karten')}. Ersetzt alle Karten auf diesem Gerät.`;
+    btn.disabled = false; btn.textContent = 'Sicherung wiederherstellen'; return;
+  }
+  const fs = [...new Set(r.neu.map(k => k.fach))];
+  const teile = [];
+  if (r.neu.length) teile.push(`<b>${plural(r.neu.length, 'Karte', 'Karten')}</b> erkannt in ${fs.map(esc).join(', ')}`);
+  if (r.doppelt) teile.push(`${r.doppelt} schon vorhanden (werden übersprungen)`);
+  if (r.ohneFach) teile.push(`<span class="rot-t">${r.ohneFach} ohne Fach – oben ein Fach eintragen</span>`);
+  if (!teile.length) teile.push('<span class="rot-t">Keine Karten erkannt. Format: „F: …“ und „A: …“ in eigenen Zeilen.</span>');
+  el.innerHTML = teile.join(' · ');
+  if (r.neu.length) el.classList.add('ok');
+  btn.disabled = !r.neu.length; btn.textContent = r.neu.length ? plural(r.neu.length, 'Karte', 'Karten') + ' importieren' : 'Importieren';
+}
+
+function importieren() {
+  const r = importAuswerten();
+  if (r.backup) {
+    if (!confirm(`Alle ${db.cards.length} Karten auf diesem Gerät durch die Sicherung (${r.backup.cards.length} Karten) ersetzen?`)) return;
+    db = { cards: r.backup.cards, log: r.backup.log || {} }; speichern(); toast('Sicherung wiederhergestellt'); home(); return;
+  }
+  if (!r.neu.length) return;
+  for (const k of r.neu) db.cards.push(neueKarte(k));
+  speichern();
+  const fs = [...new Set(r.neu.map(k => k.fach))];
+  toast(plural(r.neu.length, 'Karte', 'Karten') + ' importiert');
+  verlauf = [{ name: 'home' }];
+  if (fs.length === 1) { view = { name: 'fach', f: fs[0] }; render(); window.scrollTo(0, 0); } else home();
+}
+
+function sicherungJson() { return JSON.stringify({ app: 'karteikarten', version: 1, exportiert: new Date().toISOString(), cards: db.cards, log: db.log }); }
+
+const BEISPIEL = `# Wirtschaftsinformatik
+F: Was ist ein ERP-System?
+A: Integrierte Software, die alle zentralen Geschäftsprozesse (Einkauf, Produktion, Vertrieb, Finanzen, Personal) auf einer gemeinsamen Datenbasis abbildet.
+F: Was bedeutet **Normalisierung** bei relationalen Datenbanken?
+A: Schrittweises Aufteilen von Tabellen, um Redundanzen und Anomalien beim Einfügen, Ändern und Löschen zu vermeiden.
+F: Wann ist eine Relation in der 2. Normalform?
+A: Sie ist in 1NF und jedes Nichtschlüsselattribut hängt voll funktional vom **gesamten** Primärschlüssel ab.
+F: Was ist der Unterschied zwischen IaaS, PaaS und SaaS?
+A: IaaS: Infrastruktur (Server, Speicher)
+PaaS: Plattform zum Entwickeln und Betreiben
+SaaS: fertige Anwendung über das Internet
+
+# Makroökonomie
+F: Was misst das BIP?
+A: Den Marktwert aller im Inland in einem Zeitraum produzierten Endprodukte und Dienstleistungen.
+F: Wie lautet die Quantitätsgleichung?
+A: \`M · V = P · Y\` (Geldmenge × Umlaufgeschwindigkeit = Preisniveau × reales BIP)
+F: Was ist der Unterschied zwischen nominalem und realem BIP?
+A: Nominal: zu laufenden Preisen. Real: zu Preisen eines Basisjahres, also bereinigt um Preisänderungen.`;
+
+/* ============ Ereignisse ============ */
+const ACT = {
+  go: d => go(d.v, d.f != null ? { f: d.f } : {}),
+  zurueck,
+  fertig: () => { S = null; zurueck(); if (view.name === 'lernen') home(); },
+  lernen: d => lernen(d.mode, d.f),
+  zeigen: () => { if (S && !S.offen) { S.offen = true; render(); } },
+  bewerten: d => bewerten(+d.g),
+  undo,
+  beenden: () => { if (S && S.stats.richtig + S.stats.leicht + S.stats.falsch) { S.queue = S.queue.slice(0, S.pos); S.start = new Set(S.queue).size; render(); } else { S = null; zurueck(); } },
+  edit: d => editor(d.id),
+  neu: d => editor(null, d.f),
+  sichern: d => sichern(d.id),
+  sheetZu,
+  kartenLoeschen: d => { if (!confirm('Diese Karte löschen?')) return; db.cards = db.cards.filter(c => c.id !== d.id); speichern(); sheetZu(); render(); toast('Gelöscht'); },
+  nichtFalsch: d => { const c = karte(d.id); if (c) c.wrong = false; speichern(); sheetZu(); render(); },
+  umbenennen: () => {
+    const alt = view.f, neu = (prompt('Neuer Name für das Fach:', alt) || '').trim();
+    if (!neu || neu === alt) return;
+    db.cards.forEach(c => { if (c.fach === alt) c.fach = neu; }); view.f = neu; speichern(); render();
+  },
+  fachLoeschen: () => {
+    const n = db.cards.filter(c => c.fach === view.f).length;
+    if (!confirm(`Fach „${view.f}“ mit ${plural(n, 'Karte', 'Karten')} löschen?`)) return;
+    db.cards = db.cards.filter(c => c.fach !== view.f); speichern(); home(); toast('Fach gelöscht');
+  },
+  promptKopieren: () => kopieren(promptText($('#imp-fach').value.trim())),
+  einfuegen: async () => {
+    try { const t = await navigator.clipboard.readText(); $('#imp-text').value = t; importVorschau(); }
+    catch (e) { toast('Bitte lange ins Textfeld tippen und „Einsetzen“ wählen'); $('#imp-text').focus(); }
+  },
+  datei: () => $('#imp-datei').click(),
+  leeren: () => { $('#imp-text').value = ''; importVorschau(); },
+  importieren,
+  beispiel: () => { const r = parse(BEISPIEL, ''); r.karten.forEach(k => db.cards.push(neueKarte(k))); speichern(); render(); toast(plural(r.karten.length, 'Beispielkarte', 'Beispielkarten') + ' geladen'); },
+  export: () => {
+    const blob = new Blob([sicherungJson()], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'karteikarten-' + tagKey(Date.now()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  },
+  exportKopieren: () => kopieren(sicherungJson()),
+  reset: () => { if (!confirm('Lernfortschritt aller Karten zurücksetzen? Die Karten selbst bleiben erhalten.')) return; db.cards.forEach(c => Object.assign(c, { box: 0, due: 0, seen: 0, wrong: false, wrongCount: 0 })); db.log = {}; speichern(); render(); toast('Zurückgesetzt'); },
+  allesLoeschen: () => { if (!confirm('Wirklich ALLE Karten löschen? Das lässt sich nicht rückgängig machen.')) return; db = { cards: [], log: {} }; speichern(); home(); },
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  if (b.dataset.act === 'zeigen' && window.getSelection && String(window.getSelection()).length) return;
+  const f = ACT[b.dataset.act]; if (f) f(b.dataset, b);
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'imp-text' || e.target.id === 'imp-fach') importVorschau();
+  if (e.target.id === 'suche') {
+    const q = norm(e.target.value);
+    document.querySelectorAll('#liste .row').forEach(r => { r.style.display = !q || r.dataset.text.includes(q) ? '' : 'none'; });
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'imp-datei' || !e.target.files[0]) return;
+  const rd = new FileReader();
+  rd.onload = () => { $('#imp-text').value = rd.result; importVorschau(); };
+  rd.readAsText(e.target.files[0]); e.target.value = '';
+});
+document.addEventListener('keydown', e => {
+  if ($('#sheet').classList.contains('auf')) { if (e.key === 'Escape') sheetZu(); return; }
+  if (view.name !== 'lernen' || !S || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (!S.offen && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); ACT.zeigen(); }
+  else if (S.offen && ['1', '2', '3'].includes(e.key)) bewerten(+e.key - 1);
+  else if (e.key === 'z' || e.key === 'Backspace') undo();
+});
+// Neuer Tag, während die App offen ist → Zählungen aktualisieren
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view.name !== 'lernen' && !$('#sheet').classList.contains('auf') && view.name !== 'import') render(); });
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+</script>
+</body>
+</html>
