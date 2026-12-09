@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,84 +14,134 @@
 <link rel="icon" href="icon.png">
 <title>Karteikarten</title>
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--text:#000;--sub:#6e6e73;--sep:rgba(60,60,67,.2);--accent:#007aff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;--fill:rgba(118,118,128,.12);--shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06)}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.65);--accent:#0a84ff;--red:#ff453a;--green:#30d158;--orange:#ff9f0a;--fill:rgba(118,118,128,.24);--shadow:none}}
+:root{--bg:#f2f2f7;--card:#fff;--text:#000;--sub:#6e6e73;--sep:rgba(60,60,67,.18);--accent:#007aff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;--fill:rgba(118,118,128,.12);--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);--shadow-k:0 2px 6px rgba(0,0,0,.05),0 20px 44px rgba(0,0,0,.09);--rand:20px}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.65);--accent:#0a84ff;--red:#ff453a;--green:#30d158;--orange:#ff9f0a;--fill:rgba(118,118,128,.24);--shadow:none;--shadow-k:0 0 0 1px rgba(255,255,255,.07)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+html.fix,html.fix body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.fix body{position:fixed;inset:0}
 button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
-#app{max-width:640px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom));min-height:100vh}
-#app.mit-leiste{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
-.nav{display:flex;align-items:center;justify-content:space-between;height:48px;margin:0 -8px}
-.nav>div{display:flex;gap:2px}
-.link{background:none;border:0;color:var(--accent);padding:8px;font-size:17px;cursor:pointer;display:flex;align-items:center;gap:2px}
+#app{max-width:640px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 10px) max(var(--rand),env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(var(--rand),env(safe-area-inset-left))}
+#app.lern{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+.nav{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:0 -6px 6px;flex:none}
+.nav>div{display:flex;gap:10px}
+.link{background:none;border:0;color:var(--accent);padding:8px 6px;font-size:17px;cursor:pointer;display:flex;align-items:center;gap:2px}
 .link:disabled{opacity:.3}
 .link svg{width:24px;height:24px}
-h1{font-size:32px;font-weight:700;margin:2px 0 6px;letter-spacing:-.01em;overflow-wrap:anywhere}
-.sub{color:var(--sub);font-size:15px;margin:0 0 18px}
-.caption{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.02em;margin:0 16px 7px}
+.rund{width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);justify-content:center;padding:0}
+.rund svg{width:21px;height:21px}
+.navtitel{font-weight:600;font-size:15px}
+h1{font-size:32px;font-weight:700;margin:2px 0 6px;letter-spacing:-.015em;overflow-wrap:anywhere;line-height:1.15}
+.sub{color:var(--sub);font-size:15px;margin:0 0 20px}
+.caption{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.03em;margin:0 4px 8px;font-weight:500}
 .fuss{font-size:13px;color:var(--sub);margin:-16px 16px 24px;line-height:1.4}
-.group{background:var(--card);border-radius:12px;overflow:hidden;margin:0 0 26px}
+/* Kacheln */
+.kacheln{display:grid;gap:10px;margin:0 0 28px}
+.kachel{display:flex;align-items:center;gap:14px;width:100%;border:0;text-align:left;background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.2,.8,.3,1)}
+.kachel:active:not(:disabled){transform:scale(.975)}
+.kachel:disabled{cursor:default}
+.kachel:disabled .name{color:var(--sub)}
+.kachel>*{position:relative}
+.name{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta b{font-weight:600}
+.haupt{background:linear-gradient(135deg,#3b93ff 0%,#0a6cf0 55%,#0058d6 100%);color:#fff;padding:20px 20px 20px 22px;box-shadow:0 10px 26px rgba(0,105,250,.28)}
+.haupt>span:first-child{display:flex;flex-direction:column}
+.haupt .zahl{font-size:46px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.haupt .text{font-size:15px;opacity:.92;margin-top:6px}
+.haupt .los{margin-left:auto;background:rgba(255,255,255,.22);padding:10px 18px;border-radius:22px;font-weight:600;font-size:15px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.haupt.erledigt{background:var(--card);color:var(--text);box-shadow:var(--shadow);cursor:default}
+.haupt.erledigt .zahl{color:var(--green);font-size:34px}
+.haupt.erledigt .text{color:var(--sub);opacity:1}
+.fk::before{content:"";position:absolute;inset:0;background:linear-gradient(to left,var(--c2) 0%,transparent 58%);pointer-events:none}
+.fk .bild{width:28px;height:28px;flex:none;color:var(--c);margin-left:4px}
+.fk .bild svg{width:100%;height:100%;display:block}
+.ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.ico.gross{width:36px;height:36px;border-radius:10px}
+.ico svg{width:18px;height:18px}
+/* Fach-Ansicht */
+.fkopf{display:flex;align-items:center;gap:14px;margin:4px 0 22px}
+.fkopf h1{margin:0 0 2px;font-size:28px}
+.fsym{width:54px;height:54px;border-radius:15px;background:var(--c2);color:var(--c);display:grid;place-items:center;flex:none}
+.fsym svg{width:30px;height:30px}
+.modi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 28px}
+.modus{background:var(--card);border-radius:18px;padding:14px 13px 13px;border:0;text-align:left;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;cursor:pointer;min-height:124px;transition:transform .18s cubic-bezier(.2,.8,.3,1)}
+.modus:active:not(:disabled){transform:scale(.96)}
+.modus:disabled{opacity:.45;cursor:default}
+.modus b{font-size:30px;font-weight:700;line-height:1;margin-top:auto;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.modus .was{font-size:13px;color:var(--sub);margin-top:-4px}
+/* Listen */
+.group{background:var(--card);border-radius:14px;overflow:hidden;margin:0 0 26px;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:48px;position:relative;width:100%;border:0;background:none;text-align:left;cursor:pointer}
 .row:active:not(:disabled){background:var(--fill)}
-.row:disabled{cursor:default}
-.row:disabled .grow>span:first-child{color:var(--sub)}
 .row+.row::before,.row+.feld::before,.feld+.feld::before,.feld+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;transform:scaleY(.5);background:var(--sep)}
 .grow{flex:1;min-width:0;display:flex;flex-direction:column}
 .klein{font-size:13px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chev::after{content:"";width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.55;margin-left:2px;flex:none}
+.chev::after{content:"";width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.5;margin-left:2px;flex:none}
 .badge{min-width:26px;padding:2px 8px;border-radius:13px;font-size:15px;font-weight:600;text-align:center;flex:none;color:#fff;background:var(--accent)}
 .badge.rot{background:var(--red)}.badge.grau{background:var(--fill);color:var(--sub)}
-.ico{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff}
-.ico svg{width:18px;height:18px}
 .punkt{width:12px;height:12px;border-radius:50%;flex:none}
 .rot-t{color:var(--red)}
-.btn{display:block;width:100%;padding:15px;border-radius:13px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:17px;cursor:pointer;margin:0 0 26px;text-align:center}
-.btn:active{opacity:.8}
+.btn{display:block;width:100%;padding:15px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:17px;cursor:pointer;margin:0 0 26px;text-align:center}
+.btn:active{opacity:.85}
 .btn:disabled{background:var(--fill);color:var(--sub);cursor:default}
-.btn.zweit{background:var(--card);color:var(--accent)}
+.btn.zweit{background:var(--card);color:var(--accent);box-shadow:var(--shadow)}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 22px}
-.stat div{background:var(--card);border-radius:12px;padding:12px;text-align:center}
-.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat div{background:var(--card);border-radius:16px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--sub)}
 .feld{position:relative;padding:4px 16px}
-.feld input,.feld textarea,.feld select{width:100%;border:0;background:none;padding:10px 0;outline:none;resize:vertical}
+.feld input,.feld textarea,.feld select{width:100%;border:0;background:none;padding:10px 0;outline:none;resize:vertical;font-size:17px}
 .feld label{display:block;font-size:12px;color:var(--sub);padding-top:8px}
 textarea{line-height:1.4}
-.suche{width:100%;border:0;border-radius:10px;background:var(--fill);padding:9px 12px;margin:0 0 10px;outline:none}
+.suche{width:100%;border:0;border-radius:11px;background:var(--fill);padding:9px 12px;margin:0 0 10px;outline:none;font-size:17px}
 .leer{text-align:center;padding:48px 12px 24px}
-.leer svg{width:76px;height:76px;color:var(--accent);margin-bottom:10px}
+.leer>svg{width:76px;height:76px;color:var(--accent);margin-bottom:10px}
 .leer p{color:var(--sub);margin:6px 0 26px}
-/* Lernen */
-.fortschritt{height:4px;border-radius:2px;background:var(--fill);overflow:hidden;margin:2px 0 16px}
-.fortschritt div{height:100%;background:var(--accent);transition:width .25s}
-.karte{background:var(--card);border-radius:18px;padding:22px 20px 26px;min-height:52vh;box-shadow:var(--shadow);display:flex;flex-direction:column;cursor:pointer;user-select:text;-webkit-user-select:text}
-.karte .kopf{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);margin-bottom:auto;gap:8px}
-.karte .kopf .rot-t{font-weight:600}
-.frage{font-size:22px;font-weight:600;line-height:1.3;margin:26px 0;overflow-wrap:anywhere}
-.antwort{border-top:1px solid var(--sep);padding-top:20px;font-size:19px;line-height:1.4;margin-bottom:auto;overflow-wrap:anywhere;animation:rein .2s ease}
-.tipp{color:var(--sub);font-size:14px;text-align:center;margin-bottom:auto}
-@keyframes rein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--fill);padding:1px 5px;border-radius:5px}
-.leiste{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
-.leiste>div{max-width:640px;margin:0 auto;display:grid;gap:10px}
-.leiste .drei{grid-template-columns:repeat(3,1fr)}
-.bew{border:0;border-radius:13px;padding:11px 4px 10px;color:#fff;font-weight:600;font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
-.bew small{font-weight:400;font-size:12px;opacity:.85}
-.bew:active{filter:brightness(.9)}
+/* Lernen */
+.fortschritt{height:4px;border-radius:2px;background:var(--fill);overflow:hidden;margin:2px 0 16px;flex:none}
+.fortschritt div{height:100%;background:var(--accent);border-radius:2px;transition:width .3s ease}
+.buehne{flex:1;min-height:0;position:relative;perspective:1600px;margin-bottom:16px}
+#karte{position:absolute;inset:0;background:var(--card);border-radius:24px;box-shadow:var(--shadow-k);display:flex;flex-direction:column;cursor:pointer;user-select:none;-webkit-user-select:none;overflow:hidden;will-change:transform}
+#karte.hinten::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.kopf{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);padding:16px 14px 0 20px;gap:8px;flex:none;min-height:46px}
+.kopf .fname{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kopf .fname i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.kopf .rechts{display:flex;align-items:center;gap:6px;flex:none}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--fill);color:var(--sub)}
+.pill.rot{background:rgba(255,59,48,.13);color:var(--red)}
+.stift{border:0;background:none;color:var(--sub);padding:6px;cursor:pointer;display:grid;place-items:center;border-radius:50%}
+.stift svg{width:18px;height:18px}
+.inhalt{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:6px 24px 14px}
+.mitte{margin:auto 0;padding:12px 0}
+.frage{font-size:23px;font-weight:600;line-height:1.32;text-align:center;overflow-wrap:anywhere;letter-spacing:-.005em}
+.frage-klein{font-size:15px;color:var(--sub);line-height:1.4;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--sep);overflow-wrap:anywhere}
+.antwort{font-size:20px;line-height:1.45;overflow-wrap:anywhere}
+.fuss-k{flex:none;display:flex;justify-content:center;align-items:center;gap:6px;font-size:13px;color:var(--sub);padding:0 0 16px;opacity:.8}
+.fuss-k svg{width:14px;height:14px}
+.leiste{flex:none;display:grid;gap:10px;min-height:60px}
+.leiste.drei{grid-template-columns:repeat(3,1fr)}
+.leiste>*{animation:rein .22s ease both}
+.leiste>*:nth-child(2){animation-delay:.03s}.leiste>*:nth-child(3){animation-delay:.06s}
+.leiste .btn{margin:0;min-height:60px}
+.bew{border:0;border-radius:16px;padding:10px 4px;min-height:60px;color:#fff;font-weight:600;font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .15s}
+.bew small{font-weight:500;font-size:12px;opacity:.85}
+.bew:active{transform:scale(.95)}
 .bew.f{background:var(--red)}.bew.r{background:var(--green)}.bew.l{background:var(--accent)}
-.leiste .btn{margin:0}
+@keyframes rein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* Sheet */
 #sheet{position:fixed;inset:0;display:none;z-index:10}
 #sheet.auf{display:block}
 #sheet .hg{position:absolute;inset:0;background:rgba(0,0,0,.4);animation:hg .2s}
-#sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom));animation:hoch .25s ease}
+#sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:6px 20px calc(20px + env(safe-area-inset-bottom));animation:hoch .28s cubic-bezier(.2,.8,.3,1)}
 #sheet .panel>*{max-width:640px;margin-left:auto;margin-right:auto}
 #sheet .nav{margin-left:auto;margin-right:auto;font-weight:600}
-@media (min-width:700px){#sheet .panel{left:50%;right:auto;width:600px;transform:translateX(-50%);bottom:auto;top:6vh;border-radius:14px;animation:hg .2s}}
+@media (min-width:700px){#sheet .panel{left:50%;right:auto;width:600px;transform:translateX(-50%);bottom:auto;top:6vh;border-radius:16px;animation:hg .2s}}
 @keyframes hoch{from{transform:translateY(100%)}to{transform:none}}
 @keyframes hg{from{opacity:0}to{opacity:1}}
-#toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(40,40,40,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(40,40,40,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw;text-align:center}
 #toast.zeigen{opacity:1}
 .vorschau{font-size:15px;color:var(--sub);margin:-14px 16px 18px;min-height:20px}
 .vorschau b{color:var(--text)}
@@ -102,6 +152,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--f
 .hilfe{font-size:15px;line-height:1.45;padding:12px 16px}
 .hilfe p{margin:0 0 10px}.hilfe p:last-child{margin:0}
 @media (hover:hover){.row:hover:not(:disabled){background:var(--fill)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -114,7 +165,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--f
 const KEY = 'karteikarten.v1';
 const DAY = 864e5;
 const INTERVALLE = [0, 1, 3, 7, 16, 35, 80, 180];   // Tage je Stufe
-const FARBEN = ['#007aff', '#34c759', '#ff9500', '#af52de', '#ff2d55', '#5ac8fa', '#ffcc00', '#5856d6', '#30b0c7', '#a2845e'];
+const FARBEN = ['#007aff', '#34c759', '#ff9500', '#af52de', '#ff2d55', '#30b0c7', '#5856d6', '#a2845e', '#ff6b3d', '#00a88f'];
 
 let db = laden();
 let view = { name: 'home' };
@@ -178,6 +229,8 @@ function serie() {
 }
 
 const ICON = {
+  stift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  drehen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
   zahnrad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   zurueck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -193,19 +246,59 @@ function go(name, params = {}) { verlauf.push(view); view = { name, ...params };
 function zurueck() { view = verlauf.pop() || { name: 'home' }; render(); }
 function home() { verlauf = []; view = { name: 'home' }; render(); window.scrollTo(0, 0); }
 function render() {
+  animiert = false;
   const fn = V[view.name] || V.home;
   const app = $('#app');
   app.innerHTML = fn();
-  app.classList.toggle('mit-leiste', view.name === 'lernen');
+  const karteAktiv = view.name === 'lernen' && S && S.pos < S.queue.length;
+  app.classList.toggle('lern', !!karteAktiv);
+  document.documentElement.classList.toggle('fix', !!karteAktiv);
   if (view.name === 'import') importVorschau();
 }
 
 /* ============ Ansichten ============ */
 const V = {};
 
+/* Passendes Symbol je Fach (nach Stichworten im Namen) */
+const FACH_SYM = [
+  [/statist|ökonometr|daten|analytics/i, 'balken'],
+  [/informatik|program|software|datenbank|code|java|python|algorith|netzwerk|web/i, 'code'],
+  [/mathe|analysis|algebra|logik|numerik|geometr/i, 'summe'],
+  [/rechnungswesen|buchhalt|bilanz|kosten|controlling|steuer|accounting|finanz|invest/i, 'rechner'],
+  [/wirtschaft|ökonom|bwl|vwl|makro|mikro|markt|marketing|business|management|unternehm|ökonomie/i, 'trend'],
+  [/recht|jura|gesetz|law/i, 'waage'],
+  [/englisch|französ|spanisch|italien|deutsch|latein|sprache|vokabel|english|chinesisch|japanisch/i, 'sprache'],
+  [/physik|mechanik/i, 'atom'], [/chemie/i, 'kolben'], [/bio|medizin|anatom|ökolog|botanik|genetik/i, 'blatt'],
+  [/geschichte|politik|histor|staat/i, 'saeulen'], [/geo|erdkunde|klima/i, 'globus'],
+  [/psycho|philosoph|ethik|soziolog|pädagog/i, 'birne'], [/musik/i, 'note'],
+  [/personal|organisation|führung|team|kommunikation/i, 'leute'],
+];
+const SYM = {
+  buch: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6"/>',
+  balken: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6" rx="1"/><rect x="10.5" y="5" width="3" height="12" rx="1"/><rect x="15.5" y="8.5" width="3" height="8.5" rx="1"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/>',
+  summe: '<path d="M18 5H6.5l6 7-6 7H18"/>',
+  rechner: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h.01M15.5 18h.01" stroke-width="2.4"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  waage: '<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-2.8 6a2.8 2.8 0 0 0 5.6 0zM19 7l-2.8 6a2.8 2.8 0 0 0 5.6 0z"/>',
+  sprache: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-5 4v-4h0a1 1 0 0 1-1-1z"/><path d="M8.5 9h7M8.5 12h4.5"/>',
+  atom: '<circle cx="12" cy="12" r="1.3"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-60 12 12)"/>',
+  kolben: '<path d="M9 3h6M10 3v6.5L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M7.3 15h9.4"/>',
+  blatt: '<path d="M5 19C5 10 10.5 5 20 4c0 9.5-5 15-13.5 15.5"/><path d="M5 19l8.5-8.5"/>',
+  saeulen: '<path d="M3 9.5L12 4l9 5.5zM5.5 9.5v8M10 9.5v8M14 9.5v8M18.5 9.5v8M3 20.5h18"/>',
+  globus: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/>',
+  birne: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.6.6 1.1 1.4 1.3 2.4h5c.2-1 .7-1.8 1.3-2.4A6 6 0 0 0 12 3z"/>',
+  note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  leute: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M17.5 14.2A6 6 0 0 1 21 20"/>',
+};
+function fachSym(n) { for (const [re, k] of FACH_SYM) if (re.test(n)) return k; return 'buch'; }
+const sym = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SYM[k]}</svg>`;
+const fachStil = n => { const c = farbe(n); return `--c:${c};--c2:${c}26`; };
+
 V.home = () => {
+  const navKnoepfe = `<button class="link rund" data-act="go" data-v="einstellungen" aria-label="Einstellungen">${ICON.zahnrad}</button>`;
   if (!db.cards.length) return `
-    <div class="nav"><span></span><div><button class="link" data-act="go" data-v="einstellungen" aria-label="Einstellungen">${ICON.zahnrad}</button></div></div>
+    <div class="nav"><span></span><div>${navKnoepfe}</div></div>
     <div class="leer">${ICON.karten}
       <h1>Karteikarten</h1>
       <p>Lass dir Karten von Claude erstellen und füge sie hier ein.<br>Sortiert nach Fach, mit Wiederholung im richtigen Abstand.</p>
@@ -217,26 +310,27 @@ V.home = () => {
   const wrong = db.cards.filter(c => c.wrong).length;
   const heute = db.log[tagKey(Date.now())] || 0, st = serie();
   return `
-    <div class="nav"><span></span><div>
-      <button class="link" data-act="go" data-v="einstellungen" aria-label="Einstellungen">${ICON.zahnrad}</button>
-      <button class="link" data-act="go" data-v="import" aria-label="Karten importieren">${ICON.plus}</button>
-    </div></div>
+    <div class="nav"><span></span><div>${navKnoepfe}
+      <button class="link rund" data-act="go" data-v="import" aria-label="Karten importieren">${ICON.plus}</button></div></div>
     <h1>Karteikarten</h1>
-    <p class="sub">${heute ? plural(heute, 'Karte', 'Karten') + ' heute gelernt' : 'Heute noch nichts gelernt'}${st > 1 ? ' · ' + st + ' Tage in Folge' : ''}</p>
-    <button class="btn" data-act="lernen" data-mode="faellig" ${due ? '' : 'disabled'}>${due ? plural(due, 'fällige Karte', 'fällige Karten') + ' lernen' : 'Für heute alles erledigt ✓'}</button>
-    <div class="group">
-      <button class="row" data-act="lernen" data-mode="falsch" ${wrong ? '' : 'disabled'}>
-        <span class="ico" style="background:var(--red)">${ICON.kreuz}</span>
-        <span class="grow"><span>Falsch beantwortet</span><span class="klein">${wrong ? 'Jetzt nachholen – aus allen Fächern' : 'Nichts nachzuholen'}</span></span>
+    <p class="sub">${heute ? plural(heute, 'Karte', 'Karten') + ' heute gelernt' : 'Heute noch nichts gelernt'}${st > 1 ? ' · ' + st + ' Tage in Folge 🔥' : ''}</p>
+    <div class="kacheln">
+      ${due ? `<button class="kachel haupt" data-act="lernen" data-mode="faellig">
+          <span><span class="zahl">${due}</span><span class="text">${due === 1 ? 'Karte ist' : 'Karten sind'} heute fällig</span></span>
+          <span class="los">Lernen</span></button>`
+        : `<div class="kachel haupt erledigt"><span><span class="zahl">✓</span><span class="text">Für heute alles gelernt</span></span></div>`}
+      <button class="kachel" data-act="lernen" data-mode="falsch" ${wrong ? '' : 'disabled'}>
+        <span class="ico gross" style="background:var(--red)">${ICON.kreuz}</span>
+        <span class="grow"><span class="name">Falsch beantwortet</span><span class="meta">${wrong ? 'Jetzt nachholen · aus allen Fächern' : 'Nichts nachzuholen'}</span></span>
         <span class="badge ${wrong ? 'rot' : 'grau'}">${wrong}</span>
       </button>
     </div>
     <div class="caption">Fächer</div>
-    <div class="group">${fs.map(f => `
-      <button class="row chev" data-act="go" data-v="fach" data-f="${esc(f.name)}">
-        <span class="punkt" style="background:${farbe(f.name)}"></span>
-        <span class="grow"><span>${esc(f.name)}</span><span class="klein">${plural(f.total, 'Karte', 'Karten')}${f.neu ? ' · ' + f.neu + ' neu' : ''}${f.wrong ? ' · <span class="rot-t">' + f.wrong + ' falsch</span>' : ''}</span></span>
-        ${f.due ? `<span class="badge">${f.due}</span>` : ''}
+    <div class="kacheln">${fs.map(f => `
+      <button class="kachel fk" style="${fachStil(f.name)}" data-act="go" data-v="fach" data-f="${esc(f.name)}">
+        <span class="grow"><span class="name">${esc(f.name)}</span>
+          <span class="meta">${[f.due ? `<b style="color:var(--c)">${f.due} fällig</b>` : '', plural(f.total, 'Karte', 'Karten'), f.wrong ? `<span class="rot-t">${f.wrong} falsch</span>` : ''].filter(Boolean).join(' · ')}</span></span>
+        <span class="bild">${sym(fachSym(f.name))}</span>
       </button>`).join('')}
     </div>`;
 };
@@ -245,37 +339,32 @@ V.fach = () => {
   const name = view.f;
   const cs = db.cards.filter(c => c.fach === name);
   if (!cs.length) { setTimeout(home); return ''; }
-  const due = cs.filter(istFaellig).length, wrong = cs.filter(c => c.wrong).length;
+  const due = cs.filter(istFaellig).length, wrong = cs.filter(c => c.wrong).length, neu = cs.filter(c => !c.seen).length;
   const sortiert = cs.slice().sort((a, b) => (b.wrong - a.wrong) || ((a.created || 0) - (b.created || 0)));
+  const f = `data-f="${esc(name)}"`;
   return `
     <div class="nav"><button class="link" data-act="zurueck">${ICON.zurueck}Fächer</button>
-      <div><button class="link" data-act="neu" data-f="${esc(name)}" aria-label="Karte hinzufügen">${ICON.plus}</button></div></div>
-    <h1>${esc(name)}</h1>
-    <p class="sub">${plural(cs.length, 'Karte', 'Karten')}</p>
-    <div class="group">
-      <button class="row" data-act="lernen" data-mode="faellig" data-f="${esc(name)}" ${due ? '' : 'disabled'}>
-        <span class="ico" style="background:var(--accent)">${ICON.uhr}</span>
-        <span class="grow"><span>Fällige lernen</span><span class="klein">${due ? 'Wiederholung nach Plan' : 'Heute nichts fällig'}</span></span>
-        <span class="badge ${due ? '' : 'grau'}">${due}</span></button>
-      <button class="row" data-act="lernen" data-mode="falsch" data-f="${esc(name)}" ${wrong ? '' : 'disabled'}>
-        <span class="ico" style="background:var(--red)">${ICON.kreuz}</span>
-        <span class="grow"><span>Falsche nachholen</span><span class="klein">${wrong ? 'Nur die Karten, die du falsch hattest' : 'Nichts nachzuholen'}</span></span>
-        <span class="badge ${wrong ? 'rot' : 'grau'}">${wrong}</span></button>
-      <button class="row" data-act="lernen" data-mode="alle" data-f="${esc(name)}">
-        <span class="ico" style="background:var(--orange)">${ICON.mischen}</span>
-        <span class="grow"><span>Alle durchgehen</span><span class="klein">Gemischt, z. B. vor der Klausur</span></span>
-        <span class="badge grau">${cs.length}</span></button>
+      <div><button class="link rund" data-act="neu" ${f} aria-label="Karte hinzufügen">${ICON.plus}</button></div></div>
+    <div class="fkopf" style="${fachStil(name)}"><span class="fsym">${sym(fachSym(name))}</span>
+      <div><h1>${esc(name)}</h1><div class="sub" style="margin:0">${plural(cs.length, 'Karte', 'Karten')}${neu ? ' · ' + neu + ' neu' : ''}</div></div></div>
+    <div class="modi">
+      <button class="modus" data-act="lernen" data-mode="faellig" ${f} ${due ? '' : 'disabled'}>
+        <span class="ico" style="background:var(--accent)">${ICON.uhr}</span><b>${due}</b><span class="was">fällig</span></button>
+      <button class="modus" data-act="lernen" data-mode="falsch" ${f} ${wrong ? '' : 'disabled'}>
+        <span class="ico" style="background:var(--red)">${ICON.kreuz}</span><b>${wrong}</b><span class="was">falsch</span></button>
+      <button class="modus" data-act="lernen" data-mode="alle" ${f}>
+        <span class="ico" style="background:var(--orange)">${ICON.mischen}</span><b>${cs.length}</b><span class="was">alle mischen</span></button>
     </div>
     <div class="caption">Karten</div>
     <input class="suche" type="search" placeholder="Suchen" id="suche" autocomplete="off">
     <div class="group" id="liste">${sortiert.map(c => `
       <button class="row chev" data-act="edit" data-id="${c.id}" data-text="${esc(norm(c.frage + ' ' + c.antwort))}">
-        ${c.wrong ? '<span class="punkt" style="background:var(--red)" title="falsch beantwortet"></span>' : ''}
+        ${c.wrong ? '<span class="punkt" style="background:var(--red);width:9px;height:9px" title="falsch beantwortet"></span>' : ''}
         <span class="grow"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(einzeilig(c.frage))}</span><span class="klein">${esc(einzeilig(c.antwort))}</span></span>
       </button>`).join('')}
     </div>
     <div class="group">
-      <button class="row" data-act="neu" data-f="${esc(name)}"><span class="grow" style="color:var(--accent)">Karte hinzufügen</span></button>
+      <button class="row" data-act="neu" ${f}><span class="grow" style="color:var(--accent)">Karte hinzufügen</span></button>
       <button class="row" data-act="umbenennen"><span class="grow" style="color:var(--accent)">Fach umbenennen</span></button>
       <button class="row" data-act="fachLoeschen"><span class="grow rot-t">Fach löschen</span></button>
     </div>`;
@@ -291,23 +380,29 @@ V.lernen = () => {
   const titel = { faellig: 'Fällig', falsch: 'Falsche nachholen', alle: 'Alle' }[S.mode];
   return `
     <div class="nav"><button class="link" data-act="beenden">Beenden</button>
-      <span style="font-weight:600;font-size:15px">${titel} · noch ${rest}</span>
+      <span class="navtitel">${titel} · noch ${rest}</span>
       <button class="link" data-act="undo" ${S.hist.length ? '' : 'disabled'}>Zurück</button></div>
     <div class="fortschritt"><div style="width:${fertig}%"></div></div>
-    <div class="karte" data-act="zeigen">
-      <div class="kopf"><span><span class="punkt" style="display:inline-block;width:8px;height:8px;background:${farbe(c.fach)};margin-right:6px"></span>${esc(c.fach)}</span>
-        <span>${S.failed.has(c.id) ? '<span class="rot-t">nochmal</span>' : c.wrong ? '<span class="rot-t">zuletzt falsch</span>' : !c.seen ? 'neu' : ''}</span></div>
-      <div class="frage">${fmt(c.frage)}</div>
-      ${S.offen ? `<div class="antwort">${fmt(c.antwort)}</div>` : '<div class="tipp">Tippen, um die Antwort zu sehen</div>'}
-    </div>
-    <div style="text-align:center;margin-top:10px"><button class="link" style="display:inline-flex;font-size:15px" data-act="edit" data-id="${c.id}">Karte bearbeiten</button></div>
-    <div class="leiste"><div class="${S.offen ? 'drei' : ''}">${S.offen ? `
-      <button class="bew f" data-act="bewerten" data-g="0">Falsch<small>nochmal</small></button>
-      <button class="bew r" data-act="bewerten" data-g="1">Richtig<small>${naechste(c, 1)}</small></button>
-      <button class="bew l" data-act="bewerten" data-g="2">Leicht<small>${naechste(c, 2)}</small></button>`
-      : '<button class="btn" data-act="zeigen">Antwort zeigen</button>'}
-    </div></div>`;
+    <div class="buehne"><div id="karte" class="${S.offen ? 'hinten' : 'vorne'}" style="${fachStil(c.fach)}" data-act="zeigen">${kartenInhalt(c)}</div></div>
+    <div class="leiste${S.offen ? ' drei' : ''}" id="leiste">${leisteInhalt(c)}</div>`;
 };
+
+function kartenInhalt(c) {
+  const status = S.failed.has(c.id) ? '<span class="pill rot">nochmal</span>'
+    : c.wrong ? '<span class="pill rot">zuletzt falsch</span>' : !c.seen ? '<span class="pill">neu</span>' : '';
+  const kopf = `<div class="kopf"><span class="fname"><i></i>${esc(c.fach)}</span>
+    <span class="rechts">${status}<button class="stift" data-act="edit" data-id="${c.id}" aria-label="Karte bearbeiten">${ICON.stift}</button></span></div>`;
+  if (!S.offen) return kopf + `<div class="inhalt"><div class="mitte frage">${fmt(c.frage)}</div></div>
+    <div class="fuss-k">${ICON.drehen}Tippen zum Umdrehen</div>`;
+  return kopf + `<div class="inhalt"><div class="mitte"><div class="frage-klein">${fmt(c.frage)}</div><div class="antwort">${fmt(c.antwort)}</div></div></div>
+    <div class="fuss-k">${ICON.drehen}Tippen für die Frage</div>`;
+}
+function leisteInhalt(c) {
+  if (!S.offen) return '<button class="btn" data-act="zeigen">Antwort zeigen</button>';
+  return `<button class="bew f" data-act="bewerten" data-g="0">Falsch<small>nochmal</small></button>
+    <button class="bew r" data-act="bewerten" data-g="1">Richtig<small>${naechste(c, 1)}</small></button>
+    <button class="bew l" data-act="bewerten" data-g="2">Leicht<small>${naechste(c, 2)}</small></button>`;
+}
 
 V.ende = () => {
   const st = S.stats, n = st.richtig + st.leicht + st.falsch;
@@ -404,9 +499,66 @@ function naechste(c, g) {
   return tage(INTERVALLE[Math.min(INTERVALLE.length - 1, (c.box || 0) + g)]);
 }
 
+/* ---- Animationen ---- */
+let animiert = false;
+const wenigBewegung = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Karte umdrehen: in zwei Hälften – bis zur Kante drehen, Seite tauschen, weiterdrehen
+function umdrehen() {
+  if (!S || animiert || view.name !== 'lernen') return;
+  const k = $('#karte'); if (!k) return;
+  const c = karte(S.queue[S.pos]); if (!c) return;
+  const zu = !S.offen;
+  const tausch = () => {
+    S.offen = zu;
+    k.className = zu ? 'hinten' : 'vorne';
+    k.innerHTML = kartenInhalt(c);
+    const l = $('#leiste'); l.className = 'leiste' + (zu ? ' drei' : ''); l.innerHTML = leisteInhalt(c);
+  };
+  if (wenigBewegung() || !k.animate) { tausch(); return; }
+  animiert = true;
+  const d = zu ? 1 : -1;
+  const a1 = k.animate([
+    { transform: 'rotateY(0deg) scale(1)', filter: 'brightness(1)' },
+    { transform: `rotateY(${90 * d}deg) scale(.94)`, filter: 'brightness(.82)' },
+  ], { duration: 170, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
+  a1.onfinish = () => {
+    tausch();
+    const a2 = k.animate([
+      { transform: `rotateY(${-90 * d}deg) scale(.94)`, filter: 'brightness(.82)' },
+      { transform: `rotateY(${6 * d}deg) scale(1.005)`, filter: 'brightness(1)', offset: .72 },
+      { transform: 'rotateY(0deg) scale(1)', filter: 'brightness(1)' },
+    ], { duration: 300, easing: 'cubic-bezier(.2,.7,.35,1)' });
+    a1.cancel();
+    a2.onfinish = a2.oncancel = () => { animiert = false; };
+  };
+}
+
+// Nach der Bewertung: Karte fliegt raus (falsch → links, richtig → rechts), die nächste rückt nach
+function wechsel(richtung) {
+  const k = $('#karte');
+  if (!k || wenigBewegung() || !k.animate) { render(); return; }
+  animiert = true;
+  const raus = k.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: `translateX(${richtung * 40}%) translateY(-2%) rotate(${richtung * 6}deg)`, opacity: 0 },
+  ], { duration: 210, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  raus.onfinish = () => {
+    render();
+    const n = $('#karte');
+    if (!n) return;
+    animiert = true;
+    n.animate([
+      { transform: 'translateY(16px) scale(.95)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => { animiert = false; };
+  };
+}
+
 function bewerten(g) {
+  if (!S || animiert || !S.offen) return;
   const c = karte(S.queue[S.pos]);
-  if (!c || !S.offen) return;
+  if (!c) return;
   const now = Date.now(), heute = tagKey(now);
   S.hist.push({ pos: S.pos, queue: S.queue.slice(), card: { ...c }, stats: { ...S.stats }, failed: [...S.failed], log: db.log[heute] || 0 });
   if (S.hist.length > 50) S.hist.shift();
@@ -428,10 +580,11 @@ function bewerten(g) {
   db.log[heute] = (db.log[heute] || 0) + 1;
   speichern();
   S.pos++; S.offen = false;
-  render();
+  wechsel(g === 0 ? -1 : 1);
 }
 
 function undo() {
+  if (animiert) return;
   const h = S && S.hist.pop(); if (!h) return;
   const i = db.cards.findIndex(x => x.id === h.card.id);
   if (i >= 0) db.cards[i] = h.card;
@@ -626,7 +779,7 @@ const ACT = {
   zurueck,
   fertig: () => { S = null; zurueck(); if (view.name === 'lernen') home(); },
   lernen: d => lernen(d.mode, d.f),
-  zeigen: () => { if (S && !S.offen) { S.offen = true; render(); } },
+  zeigen: () => umdrehen(),
   bewerten: d => bewerten(+d.g),
   undo,
   beenden: () => { if (S && S.stats.richtig + S.stats.leicht + S.stats.falsch) { S.queue = S.queue.slice(0, S.pos); S.start = new Set(S.queue).size; render(); } else { S = null; zurueck(); } },
@@ -668,7 +821,6 @@ const ACT = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
-  if (b.dataset.act === 'zeigen' && window.getSelection && String(window.getSelection()).length) return;
   const f = ACT[b.dataset.act]; if (f) f(b.dataset, b);
 });
 document.addEventListener('input', e => {
@@ -687,12 +839,16 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if ($('#sheet').classList.contains('auf')) { if (e.key === 'Escape') sheetZu(); return; }
   if (view.name !== 'lernen' || !S || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if (!S.offen && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); ACT.zeigen(); }
+  if (e.key === ' ' || (e.key === 'Enter' && !S.offen)) { e.preventDefault(); umdrehen(); }
   else if (S.offen && ['1', '2', '3'].includes(e.key)) bewerten(+e.key - 1);
   else if (e.key === 'z' || e.key === 'Backspace') undo();
 });
 // Neuer Tag, während die App offen ist → Zählungen aktualisieren
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view.name !== 'lernen' && !$('#sheet').classList.contains('auf') && view.name !== 'import') render(); });
+
+// Kein Zoomen per Zwei-Finger-Geste (Doppeltipp verhindert touch-action im CSS)
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
